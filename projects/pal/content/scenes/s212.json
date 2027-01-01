@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：深入火麒麟洞",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-29031"
                       }
                     }
-                  ]
+                  ],
+                  "label": "深入火麒麟洞"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "通往火麒麟洞深处的洞口"
     },
     {
       "id": "e3586",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：走出火麒麟洞，回到大理",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-29023"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走出火麒麟洞，回到大理"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "火麒麟洞出口"
     },
     {
       "id": "e3587",
@@ -141,7 +145,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-228"
-      }
+      },
+      "label": "小独角、食火蟾、树根遭遇点（92，61）"
     },
     {
       "id": "e3588",
@@ -170,7 +175,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-230"
-      }
+      },
+      "label": "小独角遭遇点（84，47）"
     },
     {
       "id": "e3589",
@@ -199,7 +205,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-233"
-      }
+      },
+      "label": "树根、食火蟾遭遇点（123，33）"
     },
     {
       "id": "e3590",
@@ -228,7 +235,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-232"
-      }
+      },
+      "label": "树根遭遇点（121，33）"
     },
     {
       "id": "e3591",
@@ -257,7 +265,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-227"
-      }
+      },
+      "label": "小独角遭遇点（159，50）"
     },
     {
       "id": "e3592",
@@ -284,7 +293,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-225"
-      }
+      },
+      "label": "火蛟龙遭遇点（158，42）"
     },
     {
       "id": "e3593",
@@ -313,7 +323,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-232"
-      }
+      },
+      "label": "树根遭遇点（146，48）"
     },
     {
       "id": "e3594",
@@ -340,7 +351,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-225"
-      }
+      },
+      "label": "火蛟龙遭遇点（97，4）"
     },
     {
       "id": "e3595",
@@ -367,7 +379,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-225"
-      }
+      },
+      "label": "火蛟龙遭遇点（90，2）"
     },
     {
       "id": "e3596",
@@ -396,7 +409,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-232"
-      }
+      },
+      "label": "树根遭遇点（98，-5）"
     },
     {
       "id": "e3597",
@@ -425,7 +439,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-231"
-      }
+      },
+      "label": "树根遭遇点（74，-4）"
     },
     {
       "id": "e3598",
@@ -452,7 +467,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-225"
-      }
+      },
+      "label": "火蛟龙遭遇点（82，2）"
     },
     {
       "id": "e3599",
@@ -481,7 +497,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-233"
-      }
+      },
+      "label": "树根、食火蟾遭遇点（67，-22）"
     },
     {
       "id": "e3600",
@@ -510,7 +527,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-227"
-      }
+      },
+      "label": "小独角遭遇点（64，-15）"
     },
     {
       "id": "e3601",
@@ -539,7 +557,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-228"
-      }
+      },
+      "label": "小独角、食火蟾、树根遭遇点（49，-7）"
     },
     {
       "id": "e3602",
@@ -568,7 +587,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-226"
-      }
+      },
+      "label": "雷龙遭遇点（41，-7）"
     },
     {
       "id": "e3603",
@@ -595,7 +615,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-225"
-      }
+      },
+      "label": "火蛟龙遭遇点（34，-12）"
     },
     {
       "id": "e3604",
@@ -624,7 +645,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-231"
-      }
+      },
+      "label": "树根遭遇点（74，38）"
     },
     {
       "id": "e3605",
@@ -653,14 +675,15 @@
           "ticks": 15
         },
         "enemyTeamId": "team-229"
-      }
+      },
+      "label": "小独角遭遇点（55，22）"
     }
   ],
   "battleFieldId": 35,
   "battleMusic": "music.pal.038",
   "entries": {
     "pal-entry-6039d2d6": {
-      "label": "原版落点 (49, 8, 0)",
+      "label": "从洞穴深处折回外层",
       "pos": {
         "col": 49,
         "row": 8,
@@ -668,7 +691,7 @@
       }
     },
     "pal-entry-442928aa": {
-      "label": "原版落点 (109, 92, 0)",
+      "label": "进入火麒麟洞外层",
       "pos": {
         "col": 109,
         "row": 92,
@@ -681,7 +704,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "进入火麒麟洞：开启波纹，奏起洞中乐曲",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -689,17 +712,27 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setScreenWave",
-                    "level": 2,
-                    "progression": 0
+                "body": [],
+                "label": "开启波纹，奏起洞中乐曲",
+                "entry": {
+                  "reveal": {
+                    "kind": "fade",
+                    "color": "black",
+                    "outMs": 600,
+                    "inMs": 600
                   },
-                  {
-                    "asset": "music.pal.083",
-                    "kind": "playMusic"
-                  }
-                ]
+                  "prepare": [
+                    {
+                      "kind": "setScreenWave",
+                      "level": 2,
+                      "progression": 0
+                    },
+                    {
+                      "asset": "music.pal.083",
+                      "kind": "playMusic"
+                    }
+                  ]
+                }
               }
             ]
           }
@@ -710,7 +743,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "从洞内传送：回到大理的火麒麟洞口",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -731,7 +764,8 @@
                       "evidenceId": "pal-load-scene-29023"
                     }
                   }
-                ]
+                ],
+                "label": "回到大理的火麒麟洞口"
               }
             ]
           }

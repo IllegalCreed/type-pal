@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：退回神木林入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25172"
                       }
                     }
-                  ]
+                  ],
+                  "label": "退回神木林入口"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "雾林出口"
     },
     {
       "id": "e2948",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "尚未散雾：浓雾挡路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -113,18 +115,20 @@
                       "dy": 8,
                       "kind": "nudgeParty"
                     }
-                  ]
+                  ],
+                  "label": "提示林中有雾，沿原路退一步"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "桃花林浓雾"
     }
   ],
   "entries": {
     "pal-entry-2e3cf9b9": {
-      "label": "原版落点 (158, 54, 0)",
+      "label": "从神木林进入雾中",
       "pos": {
         "col": 158,
         "row": 54,

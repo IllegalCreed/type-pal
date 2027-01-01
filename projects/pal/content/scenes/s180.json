@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：离开桃花林，回到神木林入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25176"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开桃花林，回到神木林入口"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "桃花林外缘出口"
     },
     {
       "id": "e2960",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "尚未结识阿奴：穿过村口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,14 @@
                         "evidenceId": "pal-load-scene-25096"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进只有桃树的空地"
                 }
               ]
             }
           },
           "legacy-001": {
-            "label": "恢复通行后的场景入口",
+            "label": "村中无人时：重返桃林空地",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -134,13 +137,13 @@
                       }
                     }
                   ],
-                  "label": "按原落点和渐变通行"
+                  "label": "从原来的村口走进桃林"
                 }
               ]
             }
           },
           "legacy-002": {
-            "label": "触发行为 2",
+            "label": "阿奴同行寻宝：探访桃源村",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -161,13 +164,15 @@
                         "evidenceId": "pal-load-scene-25100"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从桃林深处走进村中"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "桃源村村口"
     },
     {
       "id": "e2961",
@@ -192,7 +197,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "追击的小树妖、半人树妖、尖头树妖"
     },
     {
       "id": "e2962",
@@ -217,7 +223,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-214"
-      }
+      },
+      "label": "追击的狐狸精、小树妖"
     },
     {
       "id": "e2963",
@@ -242,7 +249,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-204"
-      }
+      },
+      "label": "追击的半人树妖"
     },
     {
       "id": "e2964",
@@ -271,7 +279,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-216"
-      }
+      },
+      "label": "追击的烂香菇群"
     },
     {
       "id": "e2965",
@@ -296,7 +305,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-6"
-      }
+      },
+      "label": "追击的蜜蜂群"
     },
     {
       "id": "e2966",
@@ -321,7 +331,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "追击的尖头树妖、小树妖"
     },
     {
       "id": "e2967",
@@ -350,7 +361,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-213"
-      }
+      },
+      "label": "追击的狐狸精、烂香菇"
     },
     {
       "id": "e2968",
@@ -375,7 +387,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-206"
-      }
+      },
+      "label": "追击的尖头树妖"
     },
     {
       "id": "e2969",
@@ -400,7 +413,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-217"
-      }
+      },
+      "label": "追击的凤梨小妖"
     },
     {
       "id": "e2970",
@@ -425,7 +439,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：从外林进入深林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -445,13 +459,15 @@
                         "evidenceId": "pal-load-scene-27689"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从外林进入深林"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "外林通往深林的路口"
     },
     {
       "id": "e2971",
@@ -476,7 +492,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：从近村林地折回深林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -497,13 +513,15 @@
                         "evidenceId": "pal-load-scene-27697"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从近村林地折回深林"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "近村林地通往深林的路口"
     },
     {
       "id": "e2972",
@@ -528,7 +546,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：蟠果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -549,6 +567,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -562,7 +584,8 @@
                             "text": "dlg.12458"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -570,13 +593,15 @@
                       "itemId": "102",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取走蟠果，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "暗藏的蟠果"
     },
     {
       "id": "e2973",
@@ -602,7 +627,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：九只蛊",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -631,6 +656,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -644,7 +673,8 @@
                             "text": "dlg.12425"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -654,7 +684,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得九只蛊"
                 },
                 {
                   "id": "legacy-002",
@@ -673,13 +704,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "九只蛊宝箱"
     },
     {
       "id": "e2974",
@@ -704,7 +737,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：鼠儿果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -725,6 +758,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -738,7 +775,8 @@
                             "text": "dlg.12450"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -746,13 +784,15 @@
                       "itemId": "104",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取走鼠儿果，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "外林入口一侧的暗藏的鼠儿果"
     },
     {
       "id": "e2975",
@@ -777,7 +817,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：鼠儿果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -798,6 +838,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -811,7 +855,8 @@
                             "text": "dlg.12450"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -819,13 +864,15 @@
                       "itemId": "104",
                       "kind": "giveItem"
                     }
-                  ]
+                  ],
+                  "label": "取走鼠儿果，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "深林通路旁的暗藏的鼠儿果"
     },
     {
       "id": "e2976",
@@ -851,7 +898,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查宝箱：女娲石",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -880,6 +927,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -893,7 +944,8 @@
                             "text": "dlg.12372"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -902,7 +954,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "首次打开：取得女娲石"
                 },
                 {
                   "id": "legacy-002",
@@ -921,20 +974,22 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再次调查：箱子已经空了"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "女娲石宝箱"
     }
   ],
   "battleFieldId": 47,
   "battleMusic": "music.pal.039",
   "entries": {
     "pal-entry-f5f4165a": {
-      "label": "原版落点 (62, 3, 0)",
+      "label": "从桃源村回到近村林地",
       "pos": {
         "col": 62,
         "row": 3,
@@ -942,7 +997,7 @@
       }
     },
     "pal-entry-5782dc3e": {
-      "label": "原版落点 (87, 73, 0)",
+      "label": "从深林走向桃源村",
       "pos": {
         "col": 87,
         "row": 73,
@@ -955,7 +1010,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "进入桃花林：辨别浓雾是否已散",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1002,7 +1057,8 @@
                     "asset": "music.pal.035"
                   }
                 ],
-                "next": "after-checkpoint"
+                "next": "after-checkpoint",
+                "label": "初入：风灵珠驱散浓雾，响起林间乐曲"
               },
               {
                 "id": "after-checkpoint",
@@ -1011,7 +1067,8 @@
                     "kind": "playMusic",
                     "asset": "music.pal.035"
                   }
-                ]
+                ],
+                "label": "重返：只奏林间乐曲"
               }
             ]
           }
@@ -1022,7 +1079,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "使用传送：离开桃花林",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1043,7 +1100,8 @@
                       "evidenceId": "pal-load-scene-25176"
                     }
                   }
-                ]
+                ],
+                "label": "回到神木林入口"
               }
             ]
           }

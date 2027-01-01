@@ -31,8 +31,8 @@ const cave = [
 const data = async (name) =>
   JSON.parse(await readFile(resolve(repoRoot, `data/extracted/data/${name}.json`), 'utf8'))
 const suffix = { 'dlg.9828': '157df70c', 'dlg.9832': 'a4e078f7', 'dlg.9882': '16970e49' }
-function annotate(group, commands) {
-  for (const row of group.rows) if (suffix[row.id]) row.id += `.v-${suffix[row.id]}`
+export function timedGroup(group, commands, variants) {
+  for (const row of group.rows) if (variants[row.id]) row.id += `.v-${variants[row.id]}`
   const pause = commands[group.rows.at(-1).ip].text.match(/~(\d+)/u)
   group.pause =
     group.slot === 'narration' ? 1400 : pause ? Math.floor((Number(pause[1]) * 80) / 7) : 0
@@ -175,7 +175,7 @@ export async function pillarSource(spec) {
       )
     }
   }
-  for (const group of [...groups, ...src.battleGroups]) annotate(group, commands)
+  for (const group of [...groups, ...src.battleGroups]) timedGroup(group, commands, suffix)
   assert.deepEqual(
     [
       groups.length,

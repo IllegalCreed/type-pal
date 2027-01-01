@@ -47,10 +47,10 @@
     },
     {
       "path": "scripts/e2e/baihe-background.mjs",
-      "lines": "391-398",
+      "lines": "393-400",
       "anchor": "export function auditBaiheBackground",
       "role": "actor",
-      "sha256": "be8aa5ff62c58c6317f84224ade6faf26e05e84ab4483361cc6d8a0cc43acfb3"
+      "sha256": "4a0b3d6987315fc9d2d3433dd4f1b3ee3bed605104eaa9cdffc39d8370aa0541"
     },
     {
       "path": "scripts/e2e/stationary-reveal.mjs",
@@ -247,6 +247,22 @@
           "anchor": "export function auditBaiheBackground",
           "role": "actor",
           "sha256": "e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b"
+        }
+      ]
+    },
+    {
+      "action": "miao-chapter-source-rebinding",
+      "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+      "date": "2027-01-01",
+      "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+      "scope": "复核菜园人物巡路的来源判别与末步。保留原实录和判定。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/baihe-background.mjs",
+          "lines": "391-398",
+          "anchor": "export function auditBaiheBackground",
+          "role": "actor",
+          "sha256": "be8aa5ff62c58c6317f84224ade6faf26e05e84ab4483361cc6d8a0cc43acfb3"
         }
       ]
     }

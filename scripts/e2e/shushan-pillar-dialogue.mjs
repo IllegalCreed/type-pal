@@ -101,12 +101,18 @@ function timedPage(ctx, group, draw, visible) {
 // the battle and the reward which Reforge may paint after battle-finished.
 // Inspect each contiguous manual exchange against its actual key edges.
 export function pillarDialogue(ctx, source) {
-  const { groups, battleGroups, commands, locale } = source
-  const { r, rows, issue } = ctx
-  const { field, fight, rewards } = inputs(ctx, source)
+  const { groups, battleGroups } = source
   const planned = battleGroups.length
     ? [...groups.slice(0, 24), ...battleGroups, ...groups.slice(24)]
     : groups
+  return mixedPages(ctx, source, planned, inputs(ctx, source))
+}
+
+// Each caller supplies execution order and the actual receiver of every
+// input. Timed and confirmed pages share the same paint evidence.
+export function mixedPages(ctx, source, planned, { field, fight, rewards }, typed = []) {
+  const { groups, battleGroups, commands, locale } = source
+  const { r, rows, issue } = ctx
   const reward = battleGroups.length ? rewardWindow(ctx, battleGroups.at(-1)) : null
   const samples = rows.map((q) => ({
     atMs: q.atMs,
@@ -194,17 +200,25 @@ export function pillarDialogue(ctx, source) {
       issue,
     )
     assert(inspected.every((p) => Number.isInteger(p.frame)))
-    if (isBattle || group.scene === 's153' || group.scene === 's177') {
+    if (
+      isBattle ||
+      group.scene === 's153' ||
+      group.scene === 's177' ||
+      typed.includes(group.scene)
+    ) {
       const at = keys.at(-1).atMs
-      const leaving = group.scene === 's153' && j === planned.length
+      const crossing = source.heldTransfers?.find(
+        ({ last }) => last === batch.at(-1).rows.at(-1).ip,
+      )
+      const destination = group.scene === 's153' && j === planned.length ? 's152' : crossing?.to
       const tail = isBattle ? [] : [rows.find((q) => q.atMs >= at)]
-      if (leaving) {
-        // L24614 keeps the outgoing page on the frozen scene. Check every
-        // submitted hold, then require a clean first transfer frame.
-        const entry = rows.find((q) => q.atMs >= at && q.world?.scene === 's152')
+      if (destination) {
+        // L24614 and L26310 freeze the outgoing page during the fade.
+        // Check every submitted hold and the clean first transfer frame.
+        const entry = rows.find((q) => q.atMs >= at && q.world?.scene === destination)
         assert(entry && !hasInk(entry))
         tail.splice(0, 1, ...rows.filter((q) => q.atMs >= at && q.id < entry.id))
-        assert(tail.length && tail.every((q) => q.world?.scene === 's153'))
+        assert(tail.length && tail.every((q) => q.world?.scene === group.scene))
       }
       assert.equal(
         checkTyping(
@@ -213,7 +227,7 @@ export function pillarDialogue(ctx, source) {
           keys,
           commands,
           r.engine === 'game',
-          leaving ? [batch.length] : [],
+          destination ? [batch.length] : [],
         ).length,
         batch.length,
       )

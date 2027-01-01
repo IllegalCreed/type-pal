@@ -28,6 +28,9 @@ function sourceEffect(g, command, ip, bindings, next) {
       frame = op === 0x14 ? a : b
     if (frame !== 65535) next = g.effect({ kind: 'frame', value: frame }, next)
     if (facing !== 65535) next = g.effect({ kind: 'facing', value: directions[facing] }, next)
+  } else if (op === 0x47) {
+    assert(a > 0 && b === 0 && c === 0)
+    next = g.effect({ kind: 'sound', asset: `sound.pal.${String(a).padStart(3, '0')}` }, next)
   } else if (op === 0x87) {
     assert([0, 65535, bindings.self].includes(a), 'cross-target source animation unbound')
     next = g.effect({ kind: 'animate' }, next)
@@ -92,11 +95,12 @@ export function sourceAutomaticLanguage(commands, entry, bindings = {}) {
       const [a, b] = command.operands,
         op = command.opcode
       if (op === 6) {
-        assert(a >= 1 && a <= 101 && b, 'unsupported parked/degenerate random source gate')
+        assert(a >= 1 && a <= 101 && Number.isInteger(b) && b >= 0, 'invalid random source gate')
         next = g.add({
           kind: 'choice',
           percent: 101 - a,
-          then: build(target(b), idle),
+          // A zero target parks on the rate test, not on the preceding action.
+          then: b === 0 ? g.delay(100, node) : build(target(b), idle),
           else: g.delay(100, build(ip + 1, idle)),
         })
       } else if (op === 9) {
@@ -201,6 +205,9 @@ export function authoredAutomaticLanguage(body, self, bindings = {}) {
       } else if (c.kind === 'finishStep') {
         assert.equal(c.next.kind, 'complete', 'cross-stage automatic continuation unbound')
         next = 0
+      } else if (c.kind === 'playSound') {
+        assert.deepEqual(c, { kind: 'playSound', asset: c.asset })
+        next = g.effect({ kind: 'sound', asset: c.asset }, next)
       } else if (c.kind === 'selectEntityBehavior') {
         const effect = selectionEffect(c, commands[i - 1], bindings)
         if (effect.kind === 'restart') i--

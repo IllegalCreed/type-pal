@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（E2E 导航维护）
-Last reviewed: 2026-12-30
+Last reviewed: 2027-01-01
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-本页导航覆盖已正式登记的 001–010、023、037–157，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
+本页导航覆盖已正式登记的 001–010、023、037–242，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
 
 ## 当前状态
 
@@ -47,6 +47,7 @@ Template: governance-index-v1 / 1.0.0
 | e2e-082-096 · 蛤蟆山惊变 | [阶段页](stages/082-096-mountain/README.md) | [正式报告](stages/082-096-mountain/report.md) |
 | e2e-097-120 · 京城蝶恋 | [阶段页](stages/097-120-capital/README.md) | [正式报告](stages/097-120-capital/report.md) |
 | e2e-121-157 · 蜀山与锁妖塔 | [阶段页](stages/121-157-shushan/README.md) | [正式报告](stages/121-157-shushan/report.md) |
+| e2e-158-242 · 苗疆寻药 | [阶段页](stages/158-242-miao/README.md) | [正式报告](stages/158-242-miao/report.md) |
 
 ### 共用合同与工作入口
 

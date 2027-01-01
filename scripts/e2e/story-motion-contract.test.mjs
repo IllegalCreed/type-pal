@@ -69,3 +69,29 @@ test('scripted strides follow the projected line at each speed, changing height 
     assert.deepEqual(from, to)
   }
 })
+
+test('an oblique party walk exhausts the short projected axis before finishing the long one', async (t) => {
+  const server = await storyRuntime(t)
+  const { partyWalkTick, walkTick } = await server.ssrLoadModule('/src/entity-walk.ts')
+  // L25703. Move 48 pixels west and 8 south, at most (8,4) per world beat.
+  const to = { col: 75, row: 13, height: 0 }
+  let from = { col: 76, row: 11, height: 0 }
+  const poses = [
+    [76, 11.5],
+    [76, 12],
+    [75.75, 12.25],
+    [75.5, 12.5],
+    [75.25, 12.75],
+    [75, 13],
+  ]
+  assert.notDeepEqual(walkTick(from, to, 'fast').pos, { col: 76, row: 11.5, height: 0 })
+  for (const [i, [col, row]] of poses.entries()) {
+    const command = { kind: 'moveParty', speed: 'fast', to }
+    const actual = partyWalkTick(from, to, command.speed)
+    const proof = authoredMotionStep([from.col, from.row, from.height], command)
+    const done = i === poses.length - 1
+    assert.deepEqual(actual, { pos: { col, row, height: 0 }, facing: 'down', done })
+    assert.deepEqual(proof, { to: [col, row, 0], facing: 'down', arrived: done })
+    from = actual.pos
+  }
+})

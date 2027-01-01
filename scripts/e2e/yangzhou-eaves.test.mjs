@@ -1,7 +1,65 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { chapterSoundTail } from './suzhou-battle-contract.mjs'
 import { ambientTasks } from './yangzhou-ambient.mjs'
-import { eavesAudio } from './yangzhou-eaves.mjs'
+import { bindAmbient, eavesAudio } from './yangzhou-eaves.mjs'
+
+test('a new fragment can suppress only the last buffer, excluding confirmed audio suspension', () => {
+  const parked = {
+    id: '160/932',
+    wallFrom: 30853.8,
+    pausedAt: 30854.3,
+    playheads: { audioSeconds: [20.816, 29.312, 15.168] },
+  }
+  const media = { ...parked, wallThrough: 32847, resumedAt: 32847.2 }
+  const prior = { engine: 'reforge', last: { document: 1234 }, framePark: { media: parked } }
+  const r = {
+    mode: 'continuous',
+    profile: 'capture',
+    frameResume: { native: { park: { id: parked.id }, releasedAt: 32854 }, release: { media } },
+  }
+  const starts = [
+    { kind: 'sfx-request', cue: 1, asset: 70, atMs: 28270.5, order: 0 },
+    {
+      kind: 'sfx-start',
+      cue: 1,
+      asset: 70,
+      atMs: 28270.6,
+      order: 1,
+      frames: 180780,
+      context: 'running',
+    },
+  ]
+  const check = (atMs) => {
+    const soundTail = chapterSoundTail(
+      { engine: 'reforge', timeOrigin: 1234, events: starts },
+      prior,
+    )
+    const recording = {
+      events: [
+        { kind: 'sfx-request', cue: 1, asset: 70, atMs, order: 0 },
+        { kind: 'sfx-duplicate', cue: 1, asset: 70, atMs, order: 1 },
+      ],
+    }
+    return bindAmbient(
+      { r, recording, priorSide: { soundTail } },
+      [{ asset: 70, atMs }],
+      new Map([[70, 180780]]),
+    )
+  }
+  assert.equal(check(34022.1).emitted[0].decision, 'sfx-duplicate')
+  assert.throws(() => check(34030), /already ended/)
+  media.pausedAt++
+  assert.throws(() => check(34022.1), assert.AssertionError)
+  media.pausedAt--
+  starts.push(
+    { ...starts[0], cue: 2, asset: 63, atMs: 30000, order: 2 },
+    { ...starts[1], cue: 2, asset: 63, atMs: 30000, order: 3, frames: 180669 },
+  )
+  assert.throws(() => check(34022.1), /no active environmental sound/)
+  starts.length = 0
+  assert.throws(() => check(34022.1), /no active environmental sound/)
+})
 
 // L38623 and L38634 can issue the same call while the first 52
 // is still audible. A request alone cannot account for either cue.

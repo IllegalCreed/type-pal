@@ -19,10 +19,12 @@ import {
 } from './continuous-story-recording.mjs'
 import { readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, withRecordedInputSession } from './input-ledger.mjs'
+import { miaoJourneyBudget } from './miao-continuous.mjs'
 import { shushanJourneyBudget } from './shushan-continuous.mjs'
 import { installContinuousPersistence } from './story-journey.mjs'
 import {
   chapterStorySources,
+  checkpointOptions,
   dockPlan,
   playSuzhouChapter,
   requestedChapter,
@@ -41,11 +43,7 @@ const { values } = parseArgs({
     hold: { type: 'boolean' },
     record: { type: 'boolean' },
     from: { type: 'string' },
-    baihe: { type: 'boolean' },
-    guiyin: { type: 'boolean' },
-    yangzhou: { type: 'boolean' },
-    capital: { type: 'boolean' },
-    shushan: { type: 'boolean' },
+    ...checkpointOptions,
     chapter: { type: 'boolean' },
     'stop-at': { type: 'string' },
   },
@@ -54,12 +52,8 @@ assert(!(values.game && values.reforge) && !(values.headless && values.headed))
 const engine = values.reforge ? 'reforge' : 'game'
 const { headless, record, hold } = values
 const fromDock = Boolean(values.from)
-assert(
-  !(values.baihe || values.guiyin || values.yangzhou || values.capital || values.shushan) ||
-    fromDock,
-  'chapter checkpoint required',
-)
 const chapter = requestedChapter(values)
+assert(chapter === 1 || fromDock, 'chapter checkpoint required')
 const plan = fromDock ? dockPlan(chapter)(values['stop-at']) : chapterStoryPlan(values['stop-at'])
 if (fromDock && wholeChapter(chapter, plan.at(-1)))
   assert(process.send, 'whole chapter requires the paired controller')
@@ -189,11 +183,13 @@ await runBrowserJourney({
   ],
   viewport: { width: record ? 1360 : 756, height: 900 },
   journeyTimeoutMs:
-    chapter === 8
-      ? shushanJourneyBudget(plan, hold || values['review-hold'])
-      : chapter === 5
-        ? yangzhouJourneyBudget(plan, hold || values['review-hold'])
-        : continuousJourneyBudget(plan.length, hold || values['review-hold']),
+    chapter === 9
+      ? miaoJourneyBudget(plan, hold || values['review-hold'])
+      : chapter === 8
+        ? shushanJourneyBudget(plan, hold || values['review-hold'])
+        : chapter === 5
+          ? yangzhouJourneyBudget(plan, hold || values['review-hold'])
+          : continuousJourneyBudget(plan.length, hold || values['review-hold']),
   traceConfig: fromDock
     ? 'scripts/e2e/suzhou-chapter.config.mts'
     : 'scripts/e2e/continuous-chapter.config.mts',

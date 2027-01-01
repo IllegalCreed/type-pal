@@ -10,11 +10,11 @@ import {
   scenariosFor,
   suzhouArrivalAutos,
   suzhouDepartures,
+  verifyLakeTrace,
   yueruDeparture,
 } from './__tests__/pal-auto-cases.js'
 import { actors, autos, boundedAutoEffects, hash, observe } from './__tests__/pal-auto-trace.js'
 import { palAuthorScenes as scenes } from './pal-scene-fixture.js'
-import oracle from './pal-unified-steps-auto-oracle.json' with { type: 'json' }
 
 async function verifyYueruDeparture(entry: AutoCase) {
   const owner = scenes.find((s) => s.id === 's021')?.entities.find((e) => e.id === 'e396')
@@ -145,30 +145,7 @@ test.each(inputs)('adapted automatic choreography at $key seed=$seed', async (en
   const lake = openingLakeAutos.get(entry.key)
   if (lake) {
     const actual = await observe(flow, entry)
-    expect(actual.trace.some((row) => row.condition !== undefined)).toBe(false)
-    const committed = actual.trace.map(({ at, command, chance, result }) => {
-      if (!command) return [at, 'chance', chance, result]
-      if (!('target' in command)) throw new Error(`unexpected lake command ${command.kind}`)
-      expect(command.target).toEqual({ scene: entry.key.split('/')[0], entity: lake.entity })
-      switch (command.kind) {
-        // The host logs dispatch before advancing its 100ms motion slot. Original SSS logs the committed step.
-        case 'stepEntity':
-          return [at + 100, command.kind, command.dir]
-        case 'nudgeEntity':
-          return [at, command.kind, command.dx, command.dy]
-        case 'animEntity':
-          return [at, command.kind]
-        case 'setEntityFacing':
-          return [at, command.kind, command.facing]
-        case 'setEntityFrame':
-          return [at, command.kind, command.frame]
-        default:
-          throw new Error(`unexpected lake command ${command.kind}`)
-      }
-    })
-    const scenario = oracle.openingLake.seeds.indexOf(entry.seed)
-    expect(scenario).toBeGreaterThanOrEqual(0)
-    expect(await hash(committed)).toBe(lake.program.scenarioHashes[scenario])
+    await verifyLakeTrace(entry.key, lake, entry.seed, actual.trace)
     return
   }
   const pose = pondAutoPoses.get(entry.key)

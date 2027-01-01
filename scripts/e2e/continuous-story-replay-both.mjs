@@ -23,6 +23,8 @@ import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { hashRepositoryFiles, localDependencyGraph } from './evidence-dependencies.mjs'
 import {
   chapterStorySources,
+  checkpointArgs,
+  checkpointOptions,
   dockPlan,
   requestedChapter,
   verifyChapterSources,
@@ -37,11 +39,7 @@ const { values } = parseArgs({
   options: {
     'review-hold': { type: 'boolean' },
     suzhou: { type: 'boolean' },
-    baihe: { type: 'boolean' },
-    guiyin: { type: 'boolean' },
-    yangzhou: { type: 'boolean' },
-    capital: { type: 'boolean' },
-    shushan: { type: 'boolean' },
+    ...checkpointOptions,
     'game-from': { type: 'string' },
     'reforge-from': { type: 'string' },
     chapter: { type: 'boolean' },
@@ -293,17 +291,7 @@ const launch = (engine) =>
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(record ? ['--record'] : []),
-      ...(chapter === 8
-        ? ['--shushan']
-        : chapter === 7
-          ? ['--capital']
-          : chapter === 5
-            ? ['--yangzhou']
-            : chapter === 4
-              ? ['--guiyin']
-              : chapter === 3
-                ? ['--baihe']
-                : []),
+      ...checkpointArgs(chapter),
       ...(fromDock ? ['--from', resolve(values[`${engine}-from`])] : []),
       ...(reviewHold ? ['--review-hold'] : []),
       '--stop-at',

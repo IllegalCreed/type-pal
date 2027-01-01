@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-当前 3 个适用阶段组、66 个成员关系、37 个唯一 ID：ops 1；phase1 30；phase2 35。跨组出现指向同一报告。
+当前 3 个适用阶段组、68 个成员关系、38 个唯一 ID：ops 1；phase1 31；phase2 36。跨组出现指向同一报告。
 
 ## 当前状态
 
@@ -58,6 +58,7 @@ catalog.phase 决定组别，报告分别提供各阶段 primary source 与执�
 | e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
 | e2e-097-120 | [京城蝶恋](../e2e/stages/097-120-capital/report.md) | verified | Codex |
 | e2e-121-157 | [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md) | verified | Codex |
+| e2e-158-242 | [苗疆寻药](../e2e/stages/158-242-miao/report.md) | verified | Codex |
 | e2e-common-issues | [001–005 共性问题族](../e2e/cross-stage/common-issues.md) | current | Codex |
 | e2e-contract | [两阶段 E2E 与录像合同](../e2e/contract.md) | current | Codex |
 | e2e-route | [双阶段快速通关路线方案](../e2e/route-proposal.md) | proposal | Codex |
@@ -94,6 +95,7 @@ catalog.phase 决定组别，报告分别提供各阶段 primary source 与执�
 | e2e-082-096 | [蛤蟆山惊变](../e2e/stages/082-096-mountain/report.md) | verified | Codex |
 | e2e-097-120 | [京城蝶恋](../e2e/stages/097-120-capital/report.md) | verified | Codex |
 | e2e-121-157 | [蜀山与锁妖塔](../e2e/stages/121-157-shushan/report.md) | verified | Codex |
+| e2e-158-242 | [苗疆寻药](../e2e/stages/158-242-miao/report.md) | verified | Codex |
 | e2e-common-issues | [001–005 共性问题族](../e2e/cross-stage/common-issues.md) | current | Codex |
 | e2e-contract | [两阶段 E2E 与录像合同](../e2e/contract.md) | current | Codex |
 | e2e-route | [双阶段快速通关路线方案](../e2e/route-proposal.md) | proposal | Codex |

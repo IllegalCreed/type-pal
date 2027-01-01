@@ -25,6 +25,10 @@ export type EntityMoveSource = 'script' | 'auto'
  * The host still owns the wait and must present every pose. Never carry lateness into a
  * different actor, an unrelated hold or a command that resumed on a different frame. */
 export class ForegroundPoseCadence {
+  // An explicitly aligned wait starts a shared clock for uninterrupted
+  // party turns. The leader and followers can turn on different beats.
+  private turns?: { scene: string; frame?: number; deadline: number; armed: boolean }
+
   private beat?: {
     scene: string
     entity: string | null
@@ -35,6 +39,7 @@ export class ForegroundPoseCadence {
 
   clear(): void {
     this.beat = undefined
+    this.turns = undefined
   }
 
   observeForeground(
@@ -55,7 +60,38 @@ export class ForegroundPoseCadence {
       this.clear()
       return
     }
+    const turns = this.turns
+    if (command.kind === 'wait' && command.alignWorldCadence) {
+      this.clear()
+      return this.turnHold(scene, now, command.ms)
+    }
+    if (turns && turns.frame === now && turns.scene === scene) {
+      if (!turns.armed && command.kind === 'setPartyFacing' && command.gesture === undefined) {
+        turns.armed = true
+        return
+      }
+      if (turns.armed && command.kind === 'wait' && command.ms > 0) {
+        const duration = Math.max(turns.deadline + command.ms - now, command.ms / 2)
+        return this.turnHold(scene, now, duration)
+      }
+    }
+    this.turns = undefined
     return this.observe(command, now, scene)
+  }
+
+  private turnHold(scene: string, now: number, ms: number) {
+    const turns: NonNullable<ForegroundPoseCadence['turns']> = {
+      scene,
+      deadline: now + ms,
+      armed: false,
+    }
+    this.turns = turns
+    return {
+      ms,
+      settled(at: number) {
+        turns.frame = at
+      },
+    }
   }
 
   observe(command: BaseRuntimeLeafCommand, now: number, scene: string) {

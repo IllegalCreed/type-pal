@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
+import shared from '../../projects/pal/content/shared-scripts.json' with { type: 'json' }
 import {
   authoredAutomaticLanguage,
   compareAutomaticLanguages,
@@ -29,6 +30,12 @@ const cases = [
   ['s036', 'e604', 35652],
   ['s036', 'e605', 35650],
   ['s036', 'e606', 35651],
+  ...[176, 186].flatMap((n) =>
+    objects.eventObjects
+      .slice(...objects.sceneRanges[n])
+      .filter((actor) => ['L_35725', 'L_35799'].includes(actor.autoLabel))
+      .map((actor) => [`s${n}`, `e${actor.id}`, Number(actor.autoLabel.slice(2))]),
+  ),
   ...Object.entries({
     35725: [312, 314, 315, 317, 319, 321, 323, 324, 325],
     35799: [313, 316, 318, 320, 322, 326],
@@ -298,4 +305,24 @@ test('a counted auto jump and its following wait share the Game idle counter', a
     )
   assert.throws(() => prove(300), /automatic language mismatch/)
   assert.equal(prove(200).status, 'proved-nominal-language')
+})
+
+test('a failed random gate waits in place without replaying the sound or changing the retry rate', () => {
+  const source = sourceAutomaticLanguage(commands, 38674)
+  const body = shared['environment-sound-varied'].body
+  const verify = (tree) => compareAutomaticLanguages(source, authoredAutomaticLanguage(tree))
+  assert.equal(verify(body).status, 'proved-nominal-language')
+  // A replacement that simply adds another retry delay would still allow
+  // two plays of the same asset. Check the back edge as well as the delay.
+  const changed = structuredClone(body)
+  const branch = changed[0].body.find((c) => c.kind === 'repeat').body[0]
+  const sound = branch.then[0]
+  assert.equal(sound.kind, 'playSound')
+  const retry = branch.then.find((c) => c.kind === 'loop')
+  const gate = retry.body[0]
+  gate.cond.percent++
+  assert.throws(() => verify(changed), /automatic language mismatch/)
+  gate.cond.percent--
+  retry.body.push(sound)
+  assert.throws(() => verify(changed), /automatic language mismatch/)
 })

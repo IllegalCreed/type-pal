@@ -454,6 +454,23 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
   assert.deepEqual(errors, [])
   const proof = verifyRuntimeHandoffs({ causes, restoreCommits })
   assert.equal(proof.projections.length, 2, 'both actual scene restorations must remain available')
+  // The active cache comes from an independent checkpoint reconstruction.
+  // Even a valid raw load cannot stand in for this projection (or vice versa).
+  const liveEntry = structuredClone(payload)
+  const liveCache = (trace) => verifyRuntimeHandoffs(trace, { liveEntry })
+  assert.deepEqual(liveCache({ causes, restoreCommits }).consumed, proof.consumed)
+  const altered = structuredClone(restoreCommits)
+  altered[0].payload.sceneRuntime.s003.entities.e62.motion.explicitAnimation++
+  assert.throws(
+    () => liveCache({ causes, restoreCommits: altered }),
+    /live checkpoint cache changed/,
+  )
+  const original = structuredClone(restoreCommits)
+  original[0].inputPayload.sceneRuntime.s003.entities.e62.motion.explicitAnimation++
+  assert.throws(
+    () => liveCache({ causes, restoreCommits: original }),
+    /lacks independently recorded restore payload/,
+  )
   const poseReceipts = causes.filter((event) => event.phase === 'runtime-projection-pose')
   assert.equal(poseReceipts.length, 2)
   for (const pose of poseReceipts) assertRestoredPoseHandoff(pose, proof)

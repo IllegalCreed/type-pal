@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { bindMoveWaitProducer } from './automatic-move-wait.mjs'
 import { auditAutomaticSteps } from './automatic-step-projection.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { createEarlyContinuousComparison } from './continuous-early-parity.mjs'
@@ -71,6 +72,7 @@ async function inspectFragment(fragment, inputs, expectedBoundary, history) {
     const sides = await Promise.all(
       pair.map(async (stage, index) => {
         const side = await continuousStoryComparisonSide(stage, prior[index], inputs[index])
+        if (engines[index] === 'reforge') bindMoveWaitProducer(inputs[index], stage.raw)
         const relevant = inheritedStages[fragment]
         const preceding = relevant ? history.slice(-relevant).map((earlier) => earlier[index]) : []
         return {

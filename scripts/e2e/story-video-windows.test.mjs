@@ -82,3 +82,45 @@ test('a moving wave keeps the party still and binds every encoded phase through 
   clip[27].luma = pixels(0)
   assert.throws(bind, /terminal frame/)
 })
+
+test('a Game walk ending on a wave restores both standing resources on the first idle tick', () => {
+  const actor = (id, asset, x, y, w, h, frameResourceId) => ({
+    id,
+    asset,
+    position: [x, y],
+    facing: 'up',
+    frame: 6,
+    frameResourceId,
+    rect: [x - w / 2, y - h + 4, w, h],
+    drawOrder: id === 'party' ? 0 : 1,
+  })
+  const party = [
+    actor('party', 5, 576, 816, 26, 45, 9174),
+    actor('party-member-1', 6, 528, 840, 22, 50, 366),
+  ]
+  const idle = [
+    actor('party', 5, 592, 808, 26, 45, 9174),
+    actor('party-member-1', 6, 544, 832, 22, 50, 366),
+  ]
+  const stride = idle.map((a, i) => ({ ...a, frame: 7, frameResourceId: i ? 9623 : 9265 }))
+  const worlds = [party, stride, idle].map((cast, i) => ({
+    scene: 's201',
+    map: 'map-187',
+    camera: i ? [432, 696] : [416, 704],
+    cast,
+  }))
+  const frames = [0, 1, 2, 2, 2].map((world, id) => ({
+    id,
+    world,
+    atMs: 1000 + id * 100,
+    painted: true,
+    effects: { wave: 2, fieldMotion: { wave: [2, 19 + id, true] } },
+  }))
+  const check = () => terminalWave({ engine: 'game', worlds, frames }, 1)
+  assert.deepEqual(check(), { frames: 4, advances: 4, settledAt: 2 })
+  frames[2].world = 1
+  assert.throws(check, /moving wave endpoint/)
+  frames[2].world = 2
+  idle[1].frameResourceId = stride[1].frameResourceId
+  assert.throws(check, /moving wave endpoint/)
+})

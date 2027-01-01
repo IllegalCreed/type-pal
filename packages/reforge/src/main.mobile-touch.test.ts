@@ -58,6 +58,24 @@ test.each([
   unchanged()
 })
 
+test('a directional speaker at the manual search flank answers the actual approach', async () => {
+  const first = shellScene('a')
+  first.entry.facing = 'left'
+  const actor = interactiveWalker(target.entity, 1, [
+    { kind: 'faceEntityToParty', target },
+    { kind: 'giveMoney', delta: 7 },
+  ])
+  actor.pos = { col: 1, row: 1, height: 0 }
+  first.entities = [actor]
+  const { h, unchanged } = await bootAutomaticScene(first, {
+    presentationSprite: { ...sprite, layout: { kind: 'directional', framesPerDir: 2 } },
+  })
+  await key(h, 'Enter', 1)
+  await advance(h, () => !state().script.running && state().world.money === 57)
+  expect(state().entities.find(({ id }) => id === target.entity)?.facing).toBe('right')
+  unchanged()
+})
+
 test('an immediate touch battle draws the landing and the defender turning before entry', async () => {
   const host = await installBattleShell()
   const { WorldScenePresentation } = await import('./world-scene-presentation.js')

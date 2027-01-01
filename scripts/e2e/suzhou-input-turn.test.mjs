@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { installChapterFrameParking } from './continuous-frame-parking.mjs'
+import { chapterFrameParkingScript } from './continuous-frame-parking.mjs'
+import { checkpointOptions, dockPlan, requestedChapter } from './suzhou-chapter.mjs'
 import { verifyRouteReleases } from './suzhou-continuous-context.mjs'
 import { observeRouteRelease } from './suzhou-input-turn.mjs'
 
 test('a route turn binds both DOM objects despite listener cost, without crediting late, missing or duplicate inputs', async () => {
+  for (const option of ['suzhou', ...Object.keys(checkpointOptions)]) {
+    await checkTurn(requestedChapter({ [option]: true }))
+  }
+})
+
+async function checkTurn(chapter) {
   const listeners = new Map()
   let clock = 100
   const host = {
@@ -14,7 +21,8 @@ test('a route turn binds both DOM objects despite listener cost, without crediti
     __routeWatchNativeKeyup: () => {},
     __routeWait: async () => ({ value: { ready: true } }),
   }
-  runInNewContext(`(${installChapterFrameParking})(2);(${observeRouteRelease})()`, host)
+  runInNewContext(chapterFrameParkingScript(chapter, dockPlan(chapter)()), host)
+  runInNewContext(`(${observeRouteRelease})()`, host)
   const gate = host.__chapterFrameParking
   const a = 'ArrowUp',
     b = 'ArrowLeft'
@@ -58,4 +66,4 @@ test('a route turn binds both DOM objects despite listener cost, without crediti
   )
   report.keyReleases[0].down = report.keyReleases[0].notified + 254
   assert.throws(() => verifyRouteReleases(report, story), /delayed physical/)
-})
+}

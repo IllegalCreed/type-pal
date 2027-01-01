@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { checkAuthoredOwnership, checkAutomaticLifecycle } from './automatic-lifecycle-contract.mjs'
+import { bindMoveWaitProducer } from './automatic-move-wait.mjs'
 import { checkFollowCamera } from './camera-trace-model.mjs'
 import {
   checkDialogueCorrespondence,
@@ -90,6 +91,14 @@ export async function readNpcTrace(reportPath) {
     ? readLongEvidenceArtifact
     : readEvidenceArtifact
   const artifact = await readArtifact(dir, report.contextTraces?.[0] ?? { path: traceName })
+  if (
+    report.engine === 'reforge' &&
+    report.dependencies &&
+    artifact.binding.status === 'verified'
+  ) {
+    assert.deepEqual(report.hashes, report.dependencies.hashes)
+    bindMoveWaitProducer(report, artifact.value, report.core?.sourceHashes)
+  }
   return {
     report,
     trace: scope(artifact.value),

@@ -52,7 +52,7 @@ function inheritWaitHistory(history, story, command) {
 // A pending automatic wait crosses a frozen observer boundary without
 // being recreated. Verify the actual start and timer in the earlier
 // trace, then require its wake on the first due engine clock in this one.
-function openWait(story, scene, entity) {
+export function openWait(story, scene, entity) {
   const { payload, previousTrace } = suzhouEntry(story, false)
   const saved = payload.sceneRuntime[scene].automatic[entity]
   const { cursor, wait } = saved

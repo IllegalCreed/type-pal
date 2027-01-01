@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-12-30
+Last reviewed: 2027-01-01
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -80,6 +80,8 @@ node scripts/script-governance/progress-report.mjs --check --against origin/main
 
 ## 当前状态
 
+2027-01-01，[第九章苗疆寻药](../../../tasks/evidence/E2E-CH9-1-miao-20270101.md)从两端各自的 157 终档接续到 242 女娲神殿外。85 段主线和 104 条分支实测覆盖 543 个入口、3277 个执行上下文，追加 6617 条裁定。另按依赖复核前八章 9843 项。历史上仍有 1039 项待复核、44 项已无入口。本章另有 151 个定义入口未调用，不计入实测。
+
 2026-12-30，[第八章蜀山与锁妖塔](../../../tasks/evidence/E2E-CH8-1-shushan-20261230.md)核对 38 个场景的 400 个入口和 323 个编辑器预览，追加 5241 条事件。1358 次调用中，1342 次完成审查，10 次后台动作只执行一步便离场，6 次忆如隐藏且未执行动画，后两类保留 `in-review`。
 
 普通箱定向核验另建调用现场，保留原 E2E 路线的运行身份及已保存初态。整文件依赖变动的历史记录仍按工具提示待复核。
@@ -114,7 +116,7 @@ node scripts/script-governance/progress-report.mjs --check --against origin/main
   "version": 2,
   "project": "pal",
   "scope": "scene-hooks-and-entity-behavior-steps",
-  "eventCount": 32077,
+  "eventCount": 48537,
   "parts": [
     {
       "file": "00000001.jsonl.gz",
@@ -295,6 +297,101 @@ node scripts/script-governance/progress-report.mjs --check --against origin/main
       "file": "00031860.jsonl.gz",
       "count": 218,
       "sha256": "56081c5f75df68dbe7a551a620f73baa73065db5a62db1e4f4c7c5751ca2eb1e"
+    },
+    {
+      "file": "00032078.jsonl.gz",
+      "count": 1024,
+      "sha256": "c556b481c73ebf5247fc52f348e1484c77e516f5c77b452a96dab5fbdeb94b67"
+    },
+    {
+      "file": "00033102.jsonl.gz",
+      "count": 747,
+      "sha256": "c16ef714ddff3c91d38fdddc94674e7d0b9cfd78d2980f461ae4d8931f457ddf"
+    },
+    {
+      "file": "00033849.jsonl.gz",
+      "count": 752,
+      "sha256": "846c6adbfafdf2432b6299135679ff368aecd6aea1cdeaaae38598a43caa33e6"
+    },
+    {
+      "file": "00034601.jsonl.gz",
+      "count": 740,
+      "sha256": "68c71f7dbdfce2cd83c5472d29bcf4a2853e85b07ef9e4593d1289e21d0aa137"
+    },
+    {
+      "file": "00035341.jsonl.gz",
+      "count": 746,
+      "sha256": "dd257eed7f447a2afb2798bc3618607db38dcfd93f075547ef0f3399efadd873"
+    },
+    {
+      "file": "00036087.jsonl.gz",
+      "count": 750,
+      "sha256": "7cdb53683fb9ea3f16007c9d683a604c6eeccf21ec06110c6064300bc97d7d50"
+    },
+    {
+      "file": "00036837.jsonl.gz",
+      "count": 751,
+      "sha256": "58167622eff0f434b5c1fae3f3356f135030c02bbf0b01e51306e483e35f978c"
+    },
+    {
+      "file": "00037588.jsonl.gz",
+      "count": 744,
+      "sha256": "d8807a2e43d3a4a9ff1db599ddc9bbd87b531115af164674617b657e5f84b2d2"
+    },
+    {
+      "file": "00038332.jsonl.gz",
+      "count": 363,
+      "sha256": "6b1408d02c7fed5c446949383ed5be0495fc53a74aaadc69728d08aff8516526"
+    },
+    {
+      "file": "00038695.jsonl.gz",
+      "count": 1024,
+      "sha256": "d5c096870bbd4b2fb8deda3a152eee82f8faed3f7b1618d202300eecab5aadcb"
+    },
+    {
+      "file": "00039719.jsonl.gz",
+      "count": 1024,
+      "sha256": "7f310c5e1140c1fc181004dd3999ce10af047208682ed581ca1760652009b1a0"
+    },
+    {
+      "file": "00040743.jsonl.gz",
+      "count": 1024,
+      "sha256": "6f74f3a68f02aa568a2a7cd0580640ed6305fe5ba46f5ff59e29cff4e1e0d05a"
+    },
+    {
+      "file": "00041767.jsonl.gz",
+      "count": 1024,
+      "sha256": "05a64d092dd74e9cd2366a114a061cc6ba7170550e18d611f4d4b3031c0ab836"
+    },
+    {
+      "file": "00042791.jsonl.gz",
+      "count": 1024,
+      "sha256": "71171ef131894924a2fed3d22c1337466f4ced000ac3f5318993a8a0f07643b5"
+    },
+    {
+      "file": "00043815.jsonl.gz",
+      "count": 1024,
+      "sha256": "17fd91fba45beab4100ec0b781102bcbe31147ba704569bbc5859b0533973bd5"
+    },
+    {
+      "file": "00044839.jsonl.gz",
+      "count": 1024,
+      "sha256": "85fae37d00c7283e460c6745080d2542f2b27bd8f0a6158ed7dc985269cfca36"
+    },
+    {
+      "file": "00045863.jsonl.gz",
+      "count": 874,
+      "sha256": "975f5b18fba83185b2f2c23793334d57814504031b2ece5c88dcb5d4000ebb33"
+    },
+    {
+      "file": "00046737.jsonl.gz",
+      "count": 1024,
+      "sha256": "74794984cdcd29ea2994171dbdf90d5c9dfd77385ef632da2ecebd0e0c788b37"
+    },
+    {
+      "file": "00047761.jsonl.gz",
+      "count": 777,
+      "sha256": "5a480aef2ee31631ec501c9316f77d8c0ea4cddfc448097923d5d38da0c9a0ec"
     }
   ]
 }

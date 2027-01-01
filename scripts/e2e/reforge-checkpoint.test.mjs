@@ -632,3 +632,54 @@ test('a reusable script menu can resume a detached checkpoint only with both his
     /beyond its menu/u,
   )
 })
+
+test('a room-gated item can select an unchanged future exit but cannot bless a moved or rewritten exit', async () => {
+  const load = async (path) =>
+    JSON.parse(await readFile(`projects/pal/content/${path}.json`, 'utf8'))
+  const item = (await load('items')).find((i) => i.id === '263')
+  const scene = await load('scenes/s186')
+  const [exit, plant] = ['e3133', 'e3135'].map((id) => scene.entities.find((e) => e.id === id))
+  const before = { id: scene.id, entities: [exit, plant] }
+  const fog = { id: 's178', entities: [] }
+  const check = async (actors, guard = item, seen = {}) => {
+    const program = { manifest: { id: 'probe' }, items: { [guard.id]: guard }, sharedScripts: {} }
+    const originals = [before, fog]
+    const digest = await projectProgramDigest(program, originals)
+    const cursor = { resume: { digest, frames: [{ index: 0 }] } }
+    return verifyCheckpointSource(
+      program,
+      [
+        { ...before, entities: actors },
+        { ...fog, label: 'Fog' },
+      ],
+      {
+        world: { script: { behaviors: { entities: { home: { walker: { auto: { cursor } } } } } } },
+        sceneRuntime: seen,
+      },
+      originals,
+    )
+  }
+  const other = structuredClone(plant)
+  delete other.behaviors.trigger.default.flow.stages[0].body.find((c) => c.kind === 'dialog').cue
+    .autoAdvance
+  const next = [exit, other]
+  assert.ok((await check(next)).preflight)
+  for (const scene of ['s178', 's186'])
+    await assert.rejects(() => check(next, item, { [scene]: {} }), /dependency changed/u)
+  const changed = structuredClone(exit)
+  const alt = structuredClone(item)
+  const path = alt.use.effects[0].script.body[0].then[0].then
+  changed.behaviors.trigger[path[1].selection.value].flow.stages[0].body.push({
+    kind: 'wait',
+    ms: 100,
+  })
+  for (const actors of [
+    [other, exit],
+    [{ ...exit, pos: { ...exit.pos, row: exit.pos.row + 1 } }, other],
+    [changed, other],
+  ]) {
+    await assert.rejects(() => check(actors), /dependency changed: s186/u)
+  }
+  path.pop()
+  await assert.rejects(() => check(next, alt), /dependency changed/u)
+})

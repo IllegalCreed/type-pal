@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "密道山路出口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25076"
                       }
                     }
-                  ]
+                  ],
+                  "label": "出密道回到神木林入口"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "密道山路出口"
     },
     {
       "id": "e3151",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "密道树洞出口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-25080"
                       }
                     }
-                  ]
+                  ],
+                  "label": "由密道返回树洞迷宫"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "密道树洞出口"
     },
     {
       "id": "e3152",
@@ -126,7 +130,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "密道开门",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -134,7 +138,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "播放机关声，逐帧开门",
                   "body": [
                     {
                       "kind": "wait",
@@ -243,7 +247,8 @@
             }
           }
         }
-      }
+      },
+      "label": "密道石门"
     },
     {
       "id": "e3154",
@@ -269,7 +274,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "密道踏板",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -332,13 +337,15 @@
                         "entity": "e3153"
                       }
                     }
-                  ]
+                  ],
+                  "label": "踩下踏板，打开石门并解除通行阻挡"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "密道踏板"
     },
     {
       "id": "e3153",
@@ -348,7 +355,8 @@
         "height": 0
       },
       "zone": true,
-      "collide": true
+      "collide": true,
+      "label": "石门旁的通行阻挡"
     }
   ],
   "battleFieldId": 14,
@@ -375,7 +383,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "进入树洞密道",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -388,7 +396,8 @@
                     "asset": "music.pal.036",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "在密道中播放洞中乐曲"
               }
             ]
           }

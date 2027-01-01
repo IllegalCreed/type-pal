@@ -70,7 +70,7 @@ export function runtimeClock({ definitions }, trace, actor) {
     [0, 1, 2, 3],
     'farmer strip',
   )
-  const history = runtimeWaitHistory(trace.causes)
+  const history = runtimeWaitHistory(trace.causes, trace.events)
   // This trace can start in the clinic yard. Its first clocks belong
   // to the previous visit, before the walk to the farmer and the deer.
   if (previousTrace) {

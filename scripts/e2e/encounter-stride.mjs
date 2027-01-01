@@ -3,6 +3,61 @@ import { continuousGrid } from './continuous-route.mjs'
 
 const settlement = 'confirm the displayed cave victory settlement'
 
+// Some contact cells start a scripted walk. The exit of that walk
+// can be in combat range before the next key. Authenticate the landing
+// and the brief return to player control before accepting that battle.
+function scriptedLanding(trace, report, last, menu, plan) {
+  const range = trace.events.filter((q) => q.order > last.order && q.atMs < menu)
+  const release = range.find((q) => q.kind === 'control' && q.state === true)
+  assert(release && release.sceneVisit === last.sceneVisit && release.scene === last.scene)
+  const movement = range.findLast(
+    (q) =>
+      q.order < release.order &&
+      q.kind === 'actor' &&
+      q.id === 'party' &&
+      q.before &&
+      q.before.position.join() !== q.state.position.join(),
+  )
+  assert(movement && movement.sceneVisit === last.sceneVisit)
+  assert.deepEqual(
+    [movement.source, continuousGrid(movement.state.position, report.engine)],
+    [
+      report.engine === 'game' ? 'commit:partyWalkTo' : 'commit:player.pos',
+      plan.completion.position,
+    ],
+  )
+  const stand = range.findLast(
+    (q) =>
+      q.kind === 'actor' &&
+      q.id === 'party' &&
+      q.order < release.order &&
+      q.state.walking === false,
+  )
+  assert(
+    stand &&
+      stand.order >= movement.order &&
+      stand.tick === movement.tick &&
+      stand.tick === release.tick,
+  )
+  assert.deepEqual(
+    [stand.state.position, stand.state.facing],
+    [movement.state.position, movement.state.facing],
+  )
+  if (stand !== movement)
+    assert(
+      range.some(
+        (q) =>
+          q.kind === 'actor' &&
+          q.id === 'party' &&
+          q.order > movement.order &&
+          q.order <= stand.order &&
+          q.before?.walking === true &&
+          q.state.walking === false,
+      ),
+    )
+  return stand
+}
+
 // Call after verifySuzhouWalk. It binds each route to native movement,
 // checks the control interval around the actual menu and rejects idle beats.
 // The encounter comparator still authenticates the owner, menu and rewards.
@@ -14,6 +69,7 @@ export function withEncounterStride(report, trace, source, steps) {
   const commits = new Map(
     trace.events.filter((q) => q.kind === 'actor' && q.id === 'party').map((q) => [q.order, q]),
   )
+  const landings = new Map()
   const presses = [...steps.delivered].filter(([a]) => a.reason === settlement)
   let cursor = 0,
     previous = 0
@@ -23,9 +79,49 @@ export function withEncounterStride(report, trace, source, steps) {
     assert(index >= 0, `unbound encounter leg ${leg}`)
     const walk = steps.walks[index]
     const at = walk.findLastIndex((q) => commits.get(q.order).atMs < menu)
-    assert(at >= 0 && at + 1 < walk.length, `encounter outside movement ${id}`)
-    const from = commits.get(walk[at].order),
-      to = commits.get(walk[at + 1].order)
+    const plan = source.spec.walks[index]
+    const landing = plan.landingContact === id
+    assert(
+      at >= 0 && (landing ? at + 1 === walk.length : at + 1 < walk.length),
+      `encounter outside movement ${id}`,
+    )
+    const last = commits.get(walk[at].order)
+    const scripted =
+      landing &&
+      !plan.chaseYield &&
+      continuousGrid(last.state.position, report.engine).join() !== plan.completion.position.join()
+    const from =
+      landing && plan.chaseYield
+        ? trace.events.find(
+            (q) =>
+              q.order > last.order &&
+              q.atMs < menu &&
+              q.source === 'commit:pushPartyAwayFromBlockingNpcs',
+          )
+        : scripted
+          ? scriptedLanding(trace, report, last, menu, plan)
+          : last
+    const to = commits.get(landing ? steps.walks[index + 1][0].order : walk[at + 1].order)
+    if (landing) {
+      assert(from && from.sceneVisit === last.sceneVisit && !landings.has(id))
+      assert.deepEqual(from.state.position, to.before.position)
+      const changes = trace.events.filter(
+        (q) => q.kind === 'control' && from.order < q.order && q.order < to.order,
+      )
+      assert.deepEqual(
+        changes.map((q) => [q.sceneVisit, q.scene, q.state]),
+        [
+          ...(scripted ? [[from.sceneVisit, scene, true]] : []),
+          [from.sceneVisit, scene, false],
+          [from.sceneVisit, scene, true],
+        ],
+      )
+      assert(changes.at(-2).atMs < menu && screens.at(-1).atMs < changes.at(-1).atMs)
+      for (const q of commits.values())
+        if (q.order > from.order && q.order < to.order)
+          assert.deepEqual(q.state.position, from.state.position)
+      landings.set(id, from)
+    }
     assert(previous <= from.order && from.atMs < menu && menu < to.atMs && screens.length)
     assert.deepEqual(
       [from.scene, to.scene, to.sceneVisit, continuousGrid(from.state.position, report.engine)],
@@ -50,7 +146,7 @@ export function withEncounterStride(report, trace, source, steps) {
     assert.equal(retired.length, 1, `unbound encounter exit ${id}`)
     // PAL settles exactly once on a directional contact, even if the
     // selected pose was already a stand. A static sprite does not turn.
-    if (owner.nSpriteFrames > 0) {
+    if (owner.nSpriteFrames > 0 && !plan.chaseYield && !scripted) {
       const stops = [...commits.values()].filter(
         (q) =>
           q.order > from.order &&
@@ -81,6 +177,7 @@ export function withEncounterStride(report, trace, source, steps) {
       )
       settledSteps.add(to.order)
     }
+    if (plan.chaseYield || scripted) assert.equal(from.state.walking, false)
     previous = to.order
     for (const [i, screen] of screens.entries()) {
       const [action, down] = presses[cursor++] ?? []
@@ -112,5 +209,5 @@ export function withEncounterStride(report, trace, source, steps) {
     }
   }
   assert.equal(cursor, presses.length, 'extra settlement input')
-  return { ...steps, stride: { settledSteps, settlementEdges } }
+  return { ...steps, stride: { settledSteps, settlementEdges, landings } }
 }

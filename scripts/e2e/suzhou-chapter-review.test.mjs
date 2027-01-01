@@ -263,6 +263,59 @@ test('the outskirts endpoint rejects a transient city trigger even if control re
   }
 })
 
+test('the forest handoff accepts only an idle pose completed between the two paints', async () => {
+  const { forestBoundary } = await import('./miao-wildlife.mjs')
+  const { verifySuzhouHandoff } = await import('./suzhou-encounter-handoff.mjs')
+  const stage = { scene: 's192', sceneVisit: 1 }
+  const id = 'e3300'
+  const pose = { position: [720, 1272], facing: 'down', frame: 7 }
+  const command = { kind: 'setEntityFrame', target: { scene: stage.scene, entity: id }, frame: 6 }
+  const events = {
+    game: {
+      phase: 'auto-step',
+      actor: 3300,
+      before: pose,
+      after: { ...pose, frame: 6 },
+      occurrence: { ip: 36608, command: { opcode: 20, operands: [6, 0, 0] } },
+    },
+    reforge: {
+      phase: 'leaf-completed',
+      occurrence: { self: command.target, timing: 'auto', command: { kind: 'leaf', command } },
+    },
+  }
+  const worldRenders = [
+    { scene: 's186', order: 1, atMs: 1 },
+    { ...stage, order: 3, atMs: 101 },
+    { ...stage, order: 6, atMs: 201 },
+  ]
+  for (const [engine, event] of Object.entries(events)) {
+    const report = {
+      fragment: '161',
+      engine,
+      markers: { start: { frameId: 0 }, end: { frameId: 1 } },
+    }
+    const rows = worldRenders.map(({ scene, atMs }, index) => ({
+      id: index,
+      atMs,
+      lit: true,
+      marks: [],
+      slots: [],
+      effects: {},
+      world: { scene },
+      cast: [{ id: 'party' }, ...(index ? [{ id, ...pose, frame: index === 1 ? 7 : 6 }] : [])],
+    }))
+    const cause = { ...stage, order: 5, ...event }
+    const story = { worldRenders, causes: [cause] }
+    const inspect = () => verifySuzhouHandoff(rows, report, story, undefined, {}, forestBoundary)
+    assert.equal(inspect().handoff.cast[1][4], 6)
+    cause.order = 7
+    assert.throws(inspect, /chapter handoff/)
+    cause.order = 5
+    rows[2].cast[1].facing = 'up'
+    assert.throws(inspect, /chapter handoff/)
+  }
+})
+
 test('Guiyin submits the final water tick before parking and preserves the draw queue', async () => {
   const { stripGame } = await import('./baihe-pool-clocks.mjs')
   const { verifySuzhouHandoff } = await import('./suzhou-encounter-handoff.mjs')

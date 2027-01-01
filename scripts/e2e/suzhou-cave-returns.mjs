@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { nextBeatContact } from './hostile-entry-beat.mjs'
 import { asset, cameraAt, foot } from './story-world-frames.mjs'
-import { exposure, nightField } from './suzhou-cave-stage.mjs'
+import { exposure, returnLighting, waveField } from './suzhou-cave-stage.mjs'
 import { script } from './suzhou-tournament-stage.mjs'
 import { directions, leader } from './suzhou-world-draws.mjs'
 
@@ -26,14 +26,14 @@ function changingPose(world, prior, index) {
 // the offset of the source column, not the tick id, as its comparison key.
 function waveOffset(row, y) {
   const wave = row.effects.fieldMotion?.wave
-  assert(wave && wave[0] === 2, 'missing blood pool draw phase')
+  assert(wave && wave[0] === 2, 'missing cave wave draw phase')
   const phase = (wave[1] + y) % 32
   const n = (phase % 16) + 1
   const shift = Math.trunc((n * (64 - 4 * n) * wave[0]) / 256)
   return phase < 16 ? shift : -shift
 }
 function brightness(rows, incoming, key) {
-  const pool = incoming && rows[0].world?.scene === 's059'
+  const pool = incoming && waveField(rows[0].world?.scene)
   const previous = pool ? Array.from({ length: 40 }, () => new Map()) : null
   if (pool) assert(rows[0].black, key)
 
@@ -60,25 +60,27 @@ function brightness(rows, incoming, key) {
   }
 }
 
-function background({ effects: fx, cinematic }, game, key, scene) {
+function background({ effects: fx, cinematic }, game, key, scene, route) {
   assert(!fx.battle && !cinematic && !fx.dither && !fx.shake, key)
   // The held battle output is copied, never recomposed. Game has already
   // restored the field register. Reforge reports the draw, not that register.
-  if (scene === 's059') {
+  if (waveField(scene)) {
     assert.deepEqual(
       [fx.wave, fx.fieldMotion?.shift, fx.fieldMotion?.wave],
       [game ? 2 : 0, 0, null],
       key,
     )
   } else assert(!fx.wave, key)
-  if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, nightField(scene)], key)
-  else assert.deepEqual(fx.tint, nightField(scene) ? [117, 229, 255] : [255, 255, 255], key)
+  if (game)
+    assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, returnLighting(scene, route)], key)
+  else
+    assert.deepEqual(fx.tint, returnLighting(scene, route) ? [117, 229, 255] : [255, 255, 255], key)
 }
 
 // In Reforge the enemy's post-victory dialog occupies the captured
 // background after battle ownership ends. The 1400 ms hold precedes
 // the return fade. Game keeps this line in its last battle composite.
-function narration(rows, events, closing, request, hidden) {
+function narration(rows, events, closing, request, hidden, route) {
   const key = `cave reward ${request.id}`
   const start = events.find(
     (e) =>
@@ -93,7 +95,7 @@ function narration(rows, events, closing, request, hidden) {
   let cursor = closing
   if (rows[closing].atMs < start.atMs) {
     const row = rows[closing]
-    background(row, false, key, request.scene)
+    background(row, false, key, request.scene, route)
     assert(
       !row.painted && !row.world && !row.fading && !row.black && !row.effects.victoryReturn,
       key,
@@ -120,7 +122,7 @@ function narration(rows, events, closing, request, hidden) {
   )
   for (let i = cursor; i < limit; i++) {
     const row = rows[i]
-    background(row, false, key, request.scene)
+    background(row, false, key, request.scene, route)
     assert(!row.painted && !row.world && !row.fading && !row.black, key)
     assert.deepEqual(
       [row.slots, row.marks, row.pixels],
@@ -134,7 +136,7 @@ function narration(rows, events, closing, request, hidden) {
 
 // Both return paths fade through black. A native hostile owns a separate
 // curtain in Reforge, so check the actual sampled light on both sides.
-function fieldReturn(rows, game, closing, request, hidden) {
+function fieldReturn(rows, game, closing, request, hidden, route) {
   const { id, scene, position } = request
   const key = `cave return ${id}`
   const map = rows.findIndex((row, i) => i >= closing && row.painted)
@@ -151,8 +153,8 @@ function fieldReturn(rows, game, closing, request, hidden) {
     // The held final battle composite can still contain the last loot line.
     const kept = game && i < map ? rows[closing - 1] : null
     assert.deepEqual([r.slots, r.marks], [kept?.slots ?? [], kept?.marks ?? []], key)
-    if (i >= map) exposure(r, game)
-    else background(r, game, key, scene)
+    if (i >= map) exposure(r, game, route)
+    else background(r, game, key, scene, route)
     if (i < done) hidden.add(r)
     if (i < map) {
       assert(!r.painted && !r.world, key)
@@ -276,8 +278,8 @@ export function caveBattles(config, rows, events, sources) {
         clock = stationaryContact(story, lock, id, position)
     }
     for (let k = entry; k < closing; k++) hidden.add(rows[k])
-    const fade = game ? closing : narration(rows, events, closing, request, hidden)
-    const reveal = fieldReturn(rows, game, fade, request, hidden)
+    const fade = game ? closing : narration(rows, events, closing, request, hidden, config.lighting)
+    const reveal = fieldReturn(rows, game, fade, request, hidden, config.lighting)
     return {
       id,
       actor,

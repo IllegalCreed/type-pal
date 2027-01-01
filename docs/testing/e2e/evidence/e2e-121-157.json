@@ -166,10 +166,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "49-60",
+      "lines": "45",
       "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+      "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
     }
   ],
   "publicCallers": [
@@ -264,6 +264,22 @@
       "action": "dual-run-working-tree",
       "evidence": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
       "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+    },
+    {
+      "action": "miao-chapter-source-rebinding",
+      "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+      "date": "2027-01-01",
+      "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+      "scope": "核对分屏终点改从章节登记读取后，第八章仍在圣姑家还权。保留原实录和判定。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "49-60",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+        }
+      ]
     }
   ],
   "_governance": {

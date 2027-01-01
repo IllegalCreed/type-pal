@@ -296,6 +296,37 @@ test('a completed party walk advances its last stride before settling and handin
   run.assertInputUnchanged()
 })
 
+test('a timeline takes over the last scripted stride without painting half the first cue', async () => {
+  const run = await bootNudge([
+    { kind: 'moveParty', to: { col: 3, row: 2, height: 0 }, speed: 'run' },
+    { kind: 'setPartyFacing', facing: 'down' },
+    {
+      kind: 'sceneTimeline',
+      label: 'Board',
+      tracks: [
+        {
+          id: 'rider',
+          label: 'Rider',
+          cues: [
+            {
+              atMs: 0,
+              body: [
+                { kind: 'nudgeParty', dx: 0, dy: -4, facing: 'up' },
+                { kind: 'setPartyFacing', facing: 'up', gesture: 0 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    { kind: 'wait', ms: 200 },
+  ])
+  await advance(run.h, () => !state().script.running && state().world.money === 59)
+  const first = run.sprites.mock.calls.find(([world]) => world.player.pos.col !== 2)?.[0].player
+  expect(first).toMatchObject({ pos: { col: 2.75, row: 1.75 }, facing: 'up', walking: false })
+  run.assertInputUnchanged()
+})
+
 test('regrouping under the original leader preserves the departing solo actor’s fractional trail', async () => {
   const run = await bootNudge([
     { kind: 'teleportParty', pos: { col: 3, row: 3, height: 0 } },
@@ -359,5 +390,25 @@ test('exchanging the same actors preserves the standing slot through the next dr
     pos: { col: 5, row: 3, height: 0 },
     facing: 'down',
   })
+  run.assertInputUnchanged()
+})
+
+test.each([
+  false,
+  true,
+])('consecutive scripted turns share a beat unless separated by a wait (%s)', async (pause) => {
+  const run = await bootNudge([
+    { kind: 'moveParty', to: { col: 3, row: 2, height: 0 }, speed: 'run' },
+    ...(pause ? [{ kind: 'wait' as const, ms: 120 }] : []),
+    { kind: 'moveParty', to: { col: 3, row: 4, height: 0 }, speed: 'run' },
+    { kind: 'moveParty', to: { col: 4, row: 4, height: 0 }, speed: 'run' },
+    { kind: 'wait', ms: 200 },
+  ])
+  await advance(run.h, () => !state().script.running && state().world.money === 59)
+  const paints = run.sprites.mock.calls.map(([world]) => world.player)
+  const unique = [...new Set(paints.map(({ pos }) => [pos.col, pos.row].join()))]
+  expect(unique).toEqual(pause ? ['2,2', '3,2', '3,3', '4,4'] : ['2,2', '3,3', '4,4'])
+  expect(paints.find(({ pos }) => pos.row === 3)).toMatchObject({ walking: true, facing: 'down' })
+  expect(paints.at(-1)).toMatchObject({ walking: false, facing: 'right' })
   run.assertInputUnchanged()
 })

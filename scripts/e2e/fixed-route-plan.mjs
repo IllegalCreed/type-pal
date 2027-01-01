@@ -250,6 +250,7 @@ function recordFixedRouteResult(
     scene,
     end,
     ready,
+    blockedWorld: plan.completion.mode === 'blocked-world',
     inputCount,
   })
   if (consecutiveSteps) assertConsecutiveRouteSteps(trace, replay.steps, battles)
@@ -292,7 +293,7 @@ export async function executeFixedRoute({
   const startOrder = lastEvidenceOrder(await evidence())
   if (plan.steps.length) assert.equal(plan.steps[0].scene, scene, 'fixed route scene mismatch')
   let inputCount = 0
-  await replayCommittedRoute({
+  const arrival = await replayCommittedRoute({
     beforeFirstInput,
     beforeEnd: beforeEnd && (() => beforeEnd(startOrder)),
     page,
@@ -307,6 +308,10 @@ export async function executeFixedRoute({
       recordFixedInput(report, { phase, scene, id, context }, input)
     },
   })
+  if (plan.completion.mode === 'blocked-world') {
+    assert(!arrival.ready && !arrival.dialogue && arrival.scene === scene)
+    assert.deepEqual(arrival.position, plan.completion.position)
+  }
   const end = await snapshot(),
     trace = await evidence(startOrder),
     endOrder = lastEvidenceOrder(trace)

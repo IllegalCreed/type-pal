@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开汉族区装备店，回到汉族区",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -53,13 +53,15 @@
                         "evidenceId": "pal-load-scene-28919"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开汉族区装备店，回到汉族区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "汉族区装备店出口"
     },
     {
       "id": "e3565",
@@ -84,7 +86,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开当铺，回到汉族区",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -105,13 +107,15 @@
                         "evidenceId": "pal-load-scene-28927"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开当铺，回到汉族区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "当铺出口"
     },
     {
       "id": "e3566",
@@ -136,7 +140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开药铺，回到汉族区",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -157,13 +161,15 @@
                         "evidenceId": "pal-load-scene-28935"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开药铺，回到汉族区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "药铺出口"
     },
     {
       "id": "e3567",
@@ -188,7 +194,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开藏有灵葫仙丹的民居，回到汉族区",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -209,13 +215,15 @@
                         "evidenceId": "pal-load-scene-28943"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开藏有灵葫仙丹的民居，回到汉族区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "藏有灵葫仙丹的民居出口"
     },
     {
       "id": "e3568",
@@ -240,7 +248,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "走近时：离开拌嘴夫妻家，回到汉族区",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -261,13 +269,15 @@
                         "evidenceId": "pal-load-scene-28951"
                       }
                     }
-                  ]
+                  ],
+                  "label": "离开拌嘴夫妻家，回到汉族区"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "拌嘴夫妻家出口"
     },
     {
       "id": "e3569",
@@ -293,7 +303,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "店内交谈：接收典当，谈起乱世生意",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -315,12 +325,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.当铺老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "kind": "openShop",
@@ -329,6 +344,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -343,17 +362,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.当铺老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "接收典当，谈起乱世生意"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "当铺老板"
     },
     {
       "id": "e3570",
@@ -379,7 +401,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "店内交谈：招呼客人挑选装备",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -388,6 +410,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3570"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3570"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -401,7 +438,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -409,17 +447,23 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "kind": "openShop",
                       "mode": "buy",
                       "shop": 17
                     }
-                  ]
+                  ],
+                  "label": "招呼客人挑选装备"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "汉族区装备店老板"
     },
     {
       "id": "e3571",
@@ -445,7 +489,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "店内交谈：卖药后谈起战事频繁",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -454,6 +498,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3571"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3571"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -464,12 +523,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.药铺老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "kind": "openShop",
@@ -478,6 +542,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -492,17 +560,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.药铺老板"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "卖药后谈起战事频繁"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "药铺老板"
     },
     {
       "id": "e3572",
@@ -529,7 +600,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：为前夜受伤的父亲买药",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -538,6 +609,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3572"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3572"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -551,17 +637,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.顾客"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "为前夜受伤的父亲买药"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "为父买药的顾客"
     },
     {
       "id": "e3573",
@@ -589,7 +678,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：埋怨丈夫选错住处",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -598,6 +687,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3573"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3573"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "wait",
                       "ms": 100
@@ -629,6 +733,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -654,7 +762,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "埋怨丈夫选错住处"
                 }
               ]
             }
@@ -662,7 +771,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "抱怨旱灾的妻子：保持朝左站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -670,7 +779,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝左站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -685,10 +794,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -698,7 +803,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -708,7 +813,8 @@
             }
           }
         }
-      }
+      },
+      "label": "抱怨旱灾的妻子"
     },
     {
       "id": "e3574",
@@ -736,7 +842,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "交谈时：反驳妻子经不起患难",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -745,6 +851,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3574"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s209",
+                        "entity": "e3574"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "wait",
                       "ms": 100
@@ -776,6 +897,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -801,7 +926,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "反驳妻子经不起患难"
                 }
               ]
             }
@@ -809,7 +935,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "与妻子拌嘴的丈夫：保持朝右站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -817,7 +943,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝右站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -832,10 +958,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -845,7 +967,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -855,7 +977,8 @@
             }
           }
         }
-      }
+      },
+      "label": "与妻子拌嘴的丈夫"
     },
     {
       "id": "e3575",
@@ -880,7 +1003,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到灵葫仙丹",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -903,7 +1026,8 @@
                             "text": "dlg.12496"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -919,13 +1043,15 @@
                         "entity": "e3575"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到灵葫仙丹"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "灵葫仙丹（46，-1）"
     },
     {
       "id": "e3576",
@@ -950,7 +1076,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到蜂王蜜",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -973,7 +1099,8 @@
                             "text": "dlg.12495"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -989,13 +1116,15 @@
                         "entity": "e3576"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到蜂王蜜"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "蜂王蜜（50，-4）"
     },
     {
       "id": "e3577",
@@ -1020,7 +1149,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到３００文钱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1043,7 +1172,8 @@
                             "text": "dlg.12469"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1059,13 +1189,15 @@
                         "entity": "e3577"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到３００文钱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "３００文钱（40，4）"
     },
     {
       "id": "e3578",
@@ -1090,7 +1222,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "调查时：找到藤甲",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1113,7 +1245,8 @@
                             "text": "dlg.12513"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1129,18 +1262,20 @@
                         "entity": "e3578"
                       }
                     }
-                  ]
+                  ],
+                  "label": "找到藤甲"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "藤甲（40，10）"
     }
   ],
   "entries": {
     "pal-entry-1f4cd180": {
-      "label": "原版落点 (109, 65, 0)",
+      "label": "汉族区装备店门内",
       "pos": {
         "col": 109,
         "row": 65,
@@ -1148,7 +1283,7 @@
       }
     },
     "pal-entry-e65edbfe": {
-      "label": "原版落点 (87, 31, 0)",
+      "label": "当铺门内",
       "pos": {
         "col": 87,
         "row": 31,
@@ -1156,7 +1291,7 @@
       }
     },
     "pal-entry-9cbf8823": {
-      "label": "原版落点 (101, 17, 0)",
+      "label": "药铺门内",
       "pos": {
         "col": 101,
         "row": 17,
@@ -1164,7 +1299,7 @@
       }
     },
     "pal-entry-9ecf610f": {
-      "label": "原版落点 (53, 4, 0)",
+      "label": "藏有灵葫仙丹的民居门内",
       "pos": {
         "col": 53,
         "row": 4,
@@ -1172,7 +1307,7 @@
       }
     },
     "pal-entry-53000668": {
-      "label": "原版落点 (73, -17, 0)",
+      "label": "拌嘴夫妻家门内",
       "pos": {
         "col": 73,
         "row": -17,

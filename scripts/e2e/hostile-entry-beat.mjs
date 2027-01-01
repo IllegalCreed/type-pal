@@ -76,6 +76,11 @@ export function nextBeatContact({ story, events, before, next, pass, request, ac
     'intervening actor update',
   )
   const trace = events.filter((q) => q.atMs > before.atMs && q.atMs <= next.atMs)
+  // Band zero is the saved overworld. The field can finish loading
+  // on the next frame. Bind both orders to this same contact and require
+  // the delayed field immediately before preparation of this team.
+  const [route, trigger, contact, source, , first] = trace
+  const loading = first?.kind === 'entry-band'
   assert.deepEqual(
     trace.map((q) => q.kind),
     [
@@ -84,12 +89,22 @@ export function nextBeatContact({ story, events, before, next, pass, request, ac
       'cave-contact',
       'entry-source',
       'music-stop',
-      'field',
+      ...(loading ? [] : ['field']),
       'entry-band',
     ],
     'unbound entry chain',
   )
-  const [route, trigger, contact, source, , stage, band] = trace
+  const band = trace.at(-1)
+  const stage = loading ? events[events.indexOf(band) + 1] : first
+  if (loading) {
+    const prepared = events[events.indexOf(band) + 2]
+    assert(stage && prepared && next.atMs < stage.atMs && stage.atMs <= prepared.atMs)
+    assert.deepEqual(
+      [stage.kind, stage.order, prepared.kind, prepared.order, prepared.team],
+      ['field', band.order + 1, 'prepared', band.order + 2, `team-${team}`],
+      'field load belongs to another encounter',
+    )
+  }
   for (const q of [route, trigger]) {
     assert.deepEqual(
       [q.scene, q.owner, q.position],

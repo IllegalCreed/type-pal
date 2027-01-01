@@ -3,20 +3,32 @@ import { assertPromptFrames } from './side-stories/city-prompt.mjs'
 import { checkPromptInputs, checkShopInputs } from './side-stories/suzhou-branch-inputs.mjs'
 import { interactiveRuns } from './suzhou-fixed-walk.mjs'
 
-function orders(products, turn, items, draws, game) {
+function orders(products, turn, items, draws, game, depleted) {
   const sell = turn.mode === 'sell',
     target = products.indexOf(turn.select)
   const observed = [['list', 0]],
     keys = []
+  const remaining = depleted ? products.filter((id) => id !== turn.select) : products
   if (turn.select) {
     assert(target >= 0)
     if (sell) assert(items.get(turn.select).flags.sellable)
     const stride = sell ? 3 : 1
     let cursor = 0
-    while (cursor < target) {
-      const down = cursor + stride <= target
-      cursor += down ? stride : 1
-      keys.push(down ? 'ArrowDown' : 'ArrowRight')
+    const stops = [target]
+    if (turn.noQuote) {
+      const disabled = products.indexOf(turn.noQuote)
+      assert(sell && disabled >= 0 && disabled < target && !items.get(turn.noQuote).flags.sellable)
+      stops.unshift(disabled)
+    }
+    for (const stop of stops) {
+      while (cursor < stop) {
+        const down = cursor + stride <= stop
+        cursor += down ? stride : 1
+        keys.push(down ? 'ArrowDown' : 'ArrowRight')
+        observed.push(['list', cursor])
+      }
+      if (stop === target) break
+      keys.push('Enter')
       observed.push(['list', cursor])
     }
     keys.push('Enter', 'Enter', 'Enter', 'ArrowRight', 'Enter')
@@ -25,20 +37,21 @@ function orders(products, turn, items, draws, game) {
       ['list', target],
       ['confirm', target, false],
       ['confirm', target, true],
-      ['list', target],
+      ['list', Math.max(0, Math.min(target, remaining.length - 1))],
     )
   }
   assert.equal(draws.length, observed.length)
   let top = 0
   for (const [i, d] of draws.entries()) {
-    assert.deepEqual([d.mode, d.products], [turn.mode, products])
+    const grid = i === draws.length - 1 ? remaining : products
+    assert.deepEqual([d.mode, d.products], [turn.mode, grid])
     assert.deepEqual(
       d.phase === 'list' ? [d.phase, d.cursor] : [d.phase, d.cursor, d.confirmYes],
       observed[i],
     )
     if (!game && !sell) top = Math.min(d.cursor, Math.max(top, d.cursor - 7))
     const prices = (
-      sell ? [products[d.cursor]] : game ? products : products.slice(top, top + 8)
+      sell ? grid.slice(d.cursor, d.cursor + 1) : game ? grid : grid.slice(top, top + 8)
     ).flatMap((id) => {
       const item = items.get(id)
       if (sell && !item.flags.sellable) return []
@@ -55,7 +68,8 @@ export function inspectShop(entry, turn, edges, source, kit, allIds, game) {
   const { id, at, owner, pages, mode, select } = turn
   const { draws, closedAt, openedAfter } = entry
   const products = mode === 'sell' ? allIds : source.stock
-  const keys = orders(products, turn, source.items, draws, game)
+  const depleted = mode === 'sell' && select && kit.inventory[select] === 1
+  const keys = orders(products, turn, source.items, draws, game, depleted)
   const inputs = edges.map(([a, e]) => {
     assert.equal(a.phase, id)
     return e
@@ -77,8 +91,13 @@ export function inspectShop(entry, turn, edges, source, kit, allIds, game) {
     assert.deepEqual(entry.cancelled, kit)
     const delta = mode === 'sell' ? -1 : 1
     const item = source.items.get(select)
-    if (!Object.hasOwn(kit.inventory, select)) allIds.push(select)
-    kit.inventory[select] = (kit.inventory[select] ?? 0) + delta
+    if (depleted) {
+      allIds.splice(allIds.indexOf(select), 1)
+      delete kit.inventory[select]
+    } else {
+      if (!allIds.includes(select)) allIds.push(select)
+      kit.inventory[select] = (kit.inventory[select] ?? 0) + delta
+    }
     kit.money += delta < 0 ? Math.floor(item.price / 2) : -item.price
   } else assert.equal(entry.cancelled, undefined)
   assert.deepEqual(entry.after, kit)

@@ -13,6 +13,8 @@ import { checkPose } from './suzhou-street-poses.mjs'
 import { verifyStreetReceipts } from './suzhou-street-receipts.mjs'
 
 const period = new Map([
+  [77, 4],
+  [78, 4],
   [300, 5],
   [402, 2],
   [617, 11],
@@ -66,6 +68,10 @@ function actionFrame(saved, updates, { origin, binding, expected }) {
   }
 }
 
+export function sceneryAction(scene, actor, config, saved, advances) {
+  return actionFrame(saved, advances.get(config.id) ?? [], authoredStrip(scene, actor, config))
+}
+
 export function sceneryFrames(config, visits, trace, sources, sprites, active) {
   const { game, commands } = config
   const entry = suzhouEntry(trace, game).payload
@@ -95,8 +101,7 @@ export function sceneryFrames(config, visits, trace, sources, sprites, active) {
             frame = stripGame(a, first, calls.get(a.id) ?? [], ticks, commands, n)
           } else {
             const saved = entry.sceneRuntime[scene]?.actions?.find((q) => q.entity === id)?.base
-            const strip = authoredStrip(scene, a, { ...config, id, sprites })
-            frame = actionFrame(saved, advances.get(id) ?? [], strip)
+            frame = sceneryAction(scene, a, { ...config, id, sprites }, saved, advances)
           }
         }
         clocks.set(id, frame)

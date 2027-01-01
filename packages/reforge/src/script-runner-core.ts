@@ -9,6 +9,7 @@ import type {
   TeleportOutPresentation,
 } from '@type-pal/content'
 import { flowCanComplete } from '@type-pal/content'
+import { FRAME_MS_EXPLORE } from '@type-pal/shared'
 import type { BattleResult } from './battle/battle-result.js'
 import { runSceneEntryBody } from './scene-entry-session.js'
 import {
@@ -39,10 +40,16 @@ type BattleRequest = Extract<ExecutableBaseCommand, { kind: 'startBattle' }>['re
 
 export type ScriptGateBoundary = { kind: 'settlement'; committed?: boolean }
 
+type CommandSchedule = 'pollWorldPosition' | { atMs: number; partyBeat: number }
+
 export interface ScriptRuntimeContext {
   self?: EntityAddress
   timing?: ScriptTiming
   timelineCameraStep?: true
+  timelinePartyStep?: 'instant' | 'beat'
+  walkStart?: 'corner' | 'regroup'
+  afterRedraw?: true
+  afterPartyWalk?: true
   pollWorldPosition?: true
   autoMotionCheckpoint?: AutomaticMotionCheckpoint
   autoCommandCheckpoint?: AutomaticCommandCheckpoint
@@ -330,7 +337,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
   private async runCommands(
     commands: readonly ExecutableCommandLike<RuntimeLeafCommand>[],
     path: readonly (number | string)[],
-    pollWorldPosition = false,
+    schedule?: CommandSchedule,
   ): Promise<void> {
     if (this.frames.length >= 256) throw new Error('ScriptRunnerCore: 执行帧深度超过256')
     const frame = this.resumeFrames.shift() ?? { index: 0 }
@@ -360,7 +367,13 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           metadataOnly ? { kind: 'settlement' } : undefined,
           () => {
             this.onStep?.({ path: commandPath, command })
-            return this.runCommand(command, commandPath, pollWorldPosition)
+            return this.runCommand(
+              command,
+              commandPath,
+              schedule,
+              commands[index - 1],
+              commands[index - 2],
+            )
           },
           {
             ready: () => {
@@ -426,7 +439,9 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
   private async runCommand(
     command: ExecutableCommandLike<RuntimeLeafCommand>,
     path: readonly (number | string)[],
-    pollWorldPosition = false,
+    schedule?: CommandSchedule,
+    previous?: ExecutableCommandLike<RuntimeLeafCommand>,
+    penultimate?: ExecutableCommandLike<RuntimeLeafCommand>,
   ): Promise<void> {
     const frame = this.frames.at(-1)
     if (!frame) throw new Error('ScriptRunnerCore: 缺少执行帧')
@@ -438,6 +453,39 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           'kind' in command.command
             ? command.command
             : undefined
+        // Only direct siblings in the foreground share presentation timing.
+        const siblingKind = (node?: ExecutableCommandLike<RuntimeLeafCommand>) =>
+          this.runningTiming === 'interactive' &&
+          node?.kind === 'leaf' &&
+          typeof node.command === 'object' &&
+          node.command !== null &&
+          'kind' in node.command
+            ? node.command.kind
+            : undefined
+        const priorKind = siblingKind(previous)
+        // A roster commit and a behavior selection have no display beat of their own.
+        let walkStart: ScriptRuntimeContext['walkStart']
+        if (leaf?.kind === 'moveParty') {
+          if (priorKind === 'setParty') walkStart = 'regroup'
+          else if (
+            priorKind === 'moveParty' ||
+            (priorKind === 'selectEntityBehavior' && siblingKind(penultimate) === 'moveParty')
+          )
+            walkStart = 'corner'
+        }
+        const redraw =
+          leaf?.kind === 'wait' && (priorKind === 'clearDialog' || priorKind === 'cameraPan')
+        // Group simultaneous party offsets. Only the first displacement
+        // after a full exploration interval crosses a new field beat.
+        let timelinePartyStep: ScriptRuntimeContext['timelinePartyStep']
+        if (typeof schedule === 'object' && leaf?.kind === 'nudgeParty') {
+          const beat = Math.floor(schedule.atMs / FRAME_MS_EXPLORE)
+          timelinePartyStep = 'instant'
+          if (beat > schedule.partyBeat && 'dx' in leaf && 'dy' in leaf && (leaf.dx || leaf.dy)) {
+            timelinePartyStep = 'beat'
+            schedule.partyBeat = beat
+          }
+        }
         const checkpoints = this.leafCheckpoints(frame, leaf?.kind)
         const before = this.host.gameplayNow?.() ?? 0
         await this.host.execute(
@@ -445,7 +493,15 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           {
             self: this.self,
             timing: this.runningTiming,
-            ...(pollWorldPosition && leaf?.kind === 'wait' ? { pollWorldPosition: true } : {}),
+            ...(redraw ? { afterRedraw: true } : {}),
+            ...(priorKind === 'moveParty' && leaf?.kind === 'selectEntityBehavior'
+              ? { afterPartyWalk: true }
+              : {}),
+            ...(walkStart ? { walkStart } : {}),
+            ...(timelinePartyStep ? { timelinePartyStep } : {}),
+            ...(schedule === 'pollWorldPosition' && leaf?.kind === 'wait'
+              ? { pollWorldPosition: true }
+              : {}),
             ...(command.timelineCameraStep ? { timelineCameraStep: true } : {}),
             ...checkpoints,
           },
@@ -573,19 +629,19 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
       if (!result.ok) throw result.error
       fade = undefined
     }
-    let previousTime = 0
+    const schedule = { atMs: 0, partyBeat: 0 }
     try {
       for (const cue of command.cues) {
-        if (cue.atMs !== previousTime) {
+        if (cue.atMs !== schedule.atMs) {
           await this.host.wait(Math.max(1, start + cue.atMs - clock()), this.signal)
           this.budget.resumedAfterProgress()
-          previousTime = cue.atMs
+          schedule.atMs = cue.atMs
         }
         throwIfAborted(this.signal)
         if (fadeFailure) throw fadeFailure.error
         const cuePath = [...path, 'tracks', cue.track, 'cues', cue.cue, 'body']
         if (!cue.fade) {
-          await this.runCommands(cue.body, cuePath)
+          await this.runCommands(cue.body, cuePath, schedule)
           continue
         }
         const leaf = cue.body[0]
@@ -688,7 +744,11 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           }
         }
         try {
-          await this.runCommands(command.body, [...path, 'body'], pollWorldPosition)
+          await this.runCommands(
+            command.body,
+            [...path, 'body'],
+            pollWorldPosition ? 'pollWorldPosition' : undefined,
+          )
         } catch (error) {
           if (error instanceof LoopBroken) return
           if (!(error instanceof LoopContinued) || (error.loop && error.loop !== command.id))

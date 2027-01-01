@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：沿原路返回宋贺文所在的树林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25120"
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿原路返回宋贺文所在的树林"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "木道人处回程路口"
     },
     {
       "id": "e2978",
@@ -70,7 +72,8 @@
         "height": 0
       },
       "sprite": "sprite-108",
-      "facing": "left"
+      "facing": "left",
+      "label": "木道人（挟持村长）"
     },
     {
       "id": "e2979",
@@ -95,7 +98,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "解救老村长：迎战木道人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -139,6 +142,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -155,6 +162,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -178,6 +189,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -205,6 +220,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -262,6 +281,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -471,6 +494,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -535,6 +562,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -557,6 +588,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -591,6 +626,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -623,6 +662,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -650,6 +693,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -817,6 +864,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -833,6 +884,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -969,6 +1024,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -990,6 +1049,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1030,6 +1093,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1074,6 +1141,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1089,6 +1160,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1147,6 +1222,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1169,6 +1248,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1207,6 +1290,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1225,6 +1312,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1240,6 +1331,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1266,6 +1361,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1281,6 +1380,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1299,6 +1402,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1355,6 +1462,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1558,13 +1669,15 @@
                       "kind": "loadScene",
                       "scene": "s183"
                     }
-                  ]
+                  ],
+                  "label": "救下村长，取得金罡珠，见证宋贺文吃桃入村"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "解救村长的交战地点"
     },
     {
       "id": "e2980",
@@ -1575,7 +1688,8 @@
       },
       "sprite": "sprite-596",
       "facing": "right",
-      "collide": true
+      "collide": true,
+      "label": "老村长（被木道人挟持）"
     },
     {
       "id": "e2981",
@@ -1597,7 +1711,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "木道人败后：阿桃奔向父亲",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1605,7 +1719,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "阿桃走到老村长面前",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1639,7 +1753,8 @@
             }
           }
         }
-      }
+      },
+      "label": "阿桃（赶来救父）"
     },
     {
       "id": "e2982",
@@ -1661,7 +1776,7 @@
       "behaviors": {
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "村长获救后：宋贺文现身",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1669,7 +1784,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "从林边缓步走近众人",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1703,7 +1818,7 @@
             }
           },
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "应村长招呼：宋贺文上前",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1711,7 +1826,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到阿桃身边停下",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1745,7 +1860,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "村长递桃：宋贺文接过桃子",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -1753,7 +1868,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "向村长慢走几步",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1787,7 +1902,7 @@
             }
           },
           "legacy-003": {
-            "label": "自动行为 3",
+            "label": "接过桃子后：宋贺文退步",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -1795,7 +1910,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "朝右挪回一小步",
                   "body": [
                     {
                       "dx": 4,
@@ -1825,7 +1940,8 @@
             }
           }
         }
-      }
+      },
+      "label": "宋贺文（请求留下）"
     }
   ],
   "battleMusic": "music.pal.039",
@@ -1834,7 +1950,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "初见木道人：队伍落位",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -1854,7 +1970,8 @@
                 ],
                 "next": {
                   "kind": "complete"
-                }
+                },
+                "label": "在林间路口站定"
               }
             ]
           }

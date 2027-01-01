@@ -180,10 +180,10 @@
     },
     {
       "path": "scripts/e2e/yangzhou-ambient.mjs",
-      "lines": "14-21",
+      "lines": "26-33",
       "anchor": "export function ambientTasks(",
       "role": "comparison",
-      "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+      "sha256": "f0dd634a8d6a6944e2108a80dc715b76af746b2b83febc5fb369440973d51f9e"
     },
     {
       "path": "scripts/e2e/yangzhou-mountain.mjs",
@@ -243,10 +243,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "369-376",
+      "lines": "354-361",
       "anchor": "function section(side, chapter)",
       "role": "split",
-      "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+      "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
     }
   ],
   "publicCallers": [
@@ -418,6 +418,29 @@
           "anchor": "function section(side, chapter)",
           "role": "split",
           "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+        }
+      ]
+    },
+    {
+      "action": "miao-chapter-source-rebinding",
+      "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+      "date": "2027-01-01",
+      "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+      "scope": "核对山道环境声调用者及共用录像中 081 后的起点。保留原实录和判定。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/yangzhou-ambient.mjs",
+          "lines": "14-21",
+          "anchor": "export function ambientTasks(",
+          "role": "comparison",
+          "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "369-376",
+          "anchor": "function section(side, chapter)",
+          "role": "split",
+          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
         }
       ]
     }

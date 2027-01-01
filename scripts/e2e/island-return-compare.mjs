@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { bindMoveWaitProducer } from './automatic-move-wait.mjs'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import { boatRideSamples, summarizeBoatMotion } from './boat-observations.mjs'
@@ -1176,6 +1177,7 @@ async function readSide(path, engine, source) {
     fresh,
   ]
   assert(originals.every(({ binding }) => binding.status === 'verified'))
+  if (engine === 'reforge') bindMoveWaitProducer(report, story.value)
   verifyTempleRestore(engine, previousFresh.value, prior.payload)
   assert.deepEqual(
     report.checks.predecessorRestore,

@@ -149,3 +149,34 @@ test('a second receipt cannot replace a route already bound to the recorded inpu
   const reused = structuredClone(leg)
   assert.throws(() => project([leg, reused]), /duplicate committed route receipt/)
 })
+
+test('a scripted landing requires a fresh loss of control at the last player cell in that visit', () => {
+  const scene = 's185'
+  const position = [26, 7, 0]
+  const move = {
+    ...partyCommit(80, 'commit:player.input', [27, 7, 0], position),
+    scene,
+    sceneVisit: 4,
+  }
+  const takeover = { order: 81, kind: 'control', scene, sceneVisit: 4, state: false }
+  const finish = (event, options = {}) =>
+    committedRouteReceipt({
+      id: 'approach-nest',
+      engine: 'reforge',
+      startOrder: 78,
+      endOrder: 83,
+      scene,
+      ready: false,
+      inputCount: 2,
+      blockedWorld: true,
+      end: { scene, position, runtime: { dialogue: null } },
+      trace: { overflow: false, errors: [], events: [move, event] },
+      ...options,
+    })
+  assert.deepEqual(finish(takeover).completion, { scene, position, mode: 'blocked-world' })
+  for (const change of [{ sceneVisit: 3 }, { state: true }, { order: 79 }, { order: 84 }])
+    assert.throws(() => finish({ ...takeover, ...change }), /control transfer/)
+  assert.throws(() => finish(takeover, { blockedWorld: false }), /without caller completion/)
+  assert.throws(() => finish(takeover, { end: { scene, position: [27, 7, 0] } }))
+  assert.throws(() => finish(takeover, { ready: true }))
+})

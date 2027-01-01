@@ -216,9 +216,11 @@ describe('PAL 作者工程的显式入场分类', () => {
       's174/onEnter/default/initial cut',
       's174/onEnter/default/legacy-002 fade',
       's174/onEnter/default/legacy-003 fade',
+      's175/onEnter/default/initial fade',
       's180/onEnter/default/initial dither',
       's182/onEnter/legacy-001/initial dither',
       's183/onEnter/default/initial fade',
+      's184/onEnter/default/initial fade',
       's188/onEnter/default/initial fade',
       's193/onEnter/default/initial fade',
       's194/onEnter/default/initial fade',
@@ -228,6 +230,9 @@ describe('PAL 作者工程的显式入场分类', () => {
       's198/onEnter/default/initial dither',
       's199/onEnter/default/initial fade',
       's200/onEnter/default/initial dither',
+      's201/onEnter/default/initial fade',
+      's206/onEnter/default/initial fade',
+      's212/onEnter/default/initial fade',
       's227/onEnter/default/initial fade',
       's227/onEnter/default/legacy-002 fade',
       's231/onEnter/default/initial fade',
@@ -334,6 +339,55 @@ describe('PAL 作者工程的显式入场分类', () => {
         site?.body.flatMap((cmd, index) => (cmd.kind === 'ditherScreen' ? [[index, cmd.ms]] : [])),
         id,
       ).toEqual(positions.map((index) => [index, 720]))
+    }
+  })
+
+  test('苗疆首次亮屏前先落定队伍、村民与熔岩波纹', () => {
+    const sites = collectEntrySites()
+    const prepare = (id: string) => {
+      const site = sites.find(({ ownerPath }) => ownerPath === `${id}/onEnter/default/initial`)
+      expect(site?.entry.reveal, id).toEqual({
+        kind: 'fade',
+        color: 'black',
+        outMs: 600,
+        inMs: 600,
+      })
+      return site?.entry.prepare
+    }
+    const frames = (scene: string, frame: number, entities: string[]) =>
+      entities.map((entity) => ({ kind: 'setEntityFrame', target: { scene, entity }, frame }))
+    expect(prepare('s175')).toEqual([
+      ...frames('s175', 1, [
+        'e2894',
+        'e2895',
+        'e2900',
+        'e2901',
+        'e2904',
+        'e2905',
+        'e2906',
+        'e2907',
+      ]),
+      { kind: 'playMusic', asset: 'music.pal.056' },
+    ])
+    // L26600 moves the party one cell before the first visible tree-hole frame.
+    expect(prepare('s184')).toEqual([
+      { kind: 'stopMusic' },
+      { kind: 'teleportParty', pos: { col: 49, row: 28, height: 0 } },
+      { kind: 'setParty', members: ['anu', 'li-xiaoyao'] },
+      { kind: 'setPartyFacing', facing: 'up' },
+      { kind: 'setPartyFacing', facing: 'up', member: 1 },
+      ...frames('s184', 2, ['e3036', 'e3040', 'e3041']),
+      { kind: 'clearDialog' },
+    ])
+    expect(prepare('s206')).toEqual([
+      ...frames('s206', 16, ['e3488']),
+      { kind: 'playMusic', asset: 'music.pal.055' },
+    ])
+    for (const id of ['s201', 's212']) {
+      expect(prepare(id), id).toEqual([
+        { kind: 'setScreenWave', level: 2, progression: 0 },
+        { kind: 'playMusic', asset: 'music.pal.083' },
+      ])
     }
   })
 

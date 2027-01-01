@@ -23,7 +23,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "村长指往井口：阿奴查看谢礼",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -31,7 +31,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到井边，转身朝左",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -57,10 +57,6 @@
                         "scene": "s183",
                         "entity": "e2993"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -89,7 +85,7 @@
             }
           },
           "legacy-002": {
-            "label": "自动行为 2",
+            "label": "看过井口后：阿奴折回",
             "order": 2,
             "flow": {
               "kind": "stages",
@@ -97,7 +93,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "从井边回到逍遥身旁",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -131,7 +127,8 @@
             }
           }
         }
-      }
+      },
+      "label": "阿奴（井边查看谢礼）"
     },
     {
       "id": "e2994",
@@ -141,7 +138,8 @@
         "height": 0
       },
       "sprite": "sprite-596",
-      "facing": "right"
+      "facing": "right",
+      "label": "老村长（赠寿葫芦）"
     },
     {
       "id": "e2995",
@@ -151,7 +149,8 @@
         "height": 0
       },
       "sprite": "sprite-22",
-      "facing": "right"
+      "facing": "right",
+      "label": "阿桃（村中送别）"
     },
     {
       "id": "e2996",
@@ -161,7 +160,8 @@
         "height": 0
       },
       "sprite": "sprite-83",
-      "facing": "right"
+      "facing": "right",
+      "label": "宋贺文（留在桃源村）"
     },
     {
       "id": "e2997",
@@ -170,7 +170,8 @@
         "row": 45,
         "height": 0
       },
-      "sprite": "sprite-355"
+      "sprite": "sprite-355",
+      "label": "送别时的首批左侧村人"
     },
     {
       "id": "e2998",
@@ -179,7 +180,8 @@
         "row": 45,
         "height": 0
       },
-      "sprite": "sprite-152"
+      "sprite": "sprite-152",
+      "label": "送别时的首批中间村人"
     },
     {
       "id": "e2999",
@@ -188,7 +190,8 @@
         "row": 44,
         "height": 0
       },
-      "sprite": "sprite-144"
+      "sprite": "sprite-144",
+      "label": "送别时的首批右侧村人"
     },
     {
       "id": "e3000",
@@ -198,7 +201,8 @@
         "height": 0
       },
       "sprite": "sprite-117",
-      "facing": "right"
+      "facing": "right",
+      "label": "送别时的第二批右侧村人"
     },
     {
       "id": "e3001",
@@ -208,7 +212,8 @@
         "height": 0
       },
       "sprite": "sprite-142",
-      "facing": "up"
+      "facing": "up",
+      "label": "送别时的第二批左侧村人"
     },
     {
       "id": "e3002",
@@ -218,7 +223,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "老村长化身的桃树"
     },
     {
       "id": "e3003",
@@ -228,7 +234,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "阿桃化身的桃树"
     },
     {
       "id": "e3004",
@@ -238,7 +245,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "宋贺文化身的桃树"
     },
     {
       "id": "e3005",
@@ -248,7 +256,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "首批左侧村人化身的桃树"
     },
     {
       "id": "e3006",
@@ -258,7 +267,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "首批中间村人化身的桃树"
     },
     {
       "id": "e3007",
@@ -268,7 +278,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "首批右侧村人化身的桃树"
     },
     {
       "id": "e3008",
@@ -278,7 +289,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "第二批右侧村人化身的桃树"
     },
     {
       "id": "e3009",
@@ -288,7 +300,8 @@
         "height": 0
       },
       "sprite": "sprite-540",
-      "hidden": true
+      "hidden": true,
+      "label": "第二批左侧村人化身的桃树"
     }
   ],
   "hooks": {
@@ -296,7 +309,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "村长获救后：桃源村送别",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -305,6 +318,10 @@
               {
                 "id": "initial",
                 "body": [
+                  {
+                    "kind": "wait",
+                    "ms": 60
+                  },
                   {
                     "cue": {
                       "identity": {
@@ -330,6 +347,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -349,6 +370,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -371,6 +396,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -405,6 +434,9 @@
                       "kind": "use",
                       "value": "legacy-001"
                     }
+                  },
+                  {
+                    "kind": "clearDialog"
                   },
                   {
                     "kind": "wait",
@@ -455,6 +487,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -492,6 +528,9 @@
                     }
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "kind": "wait",
                     "ms": 600
                   },
@@ -513,6 +552,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -540,6 +583,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -614,6 +661,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -633,6 +684,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -672,6 +727,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -694,6 +753,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "cue": {
@@ -742,6 +805,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "setEntityState",
@@ -801,6 +868,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "setEntityState",
@@ -886,6 +957,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -908,6 +983,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "setEntityState",
@@ -981,7 +1060,8 @@
                   },
                   {
                     "kind": "loadScene",
-                    "scene": "s182"
+                    "scene": "s182",
+                    "pos": "current"
                   }
                 ],
                 "entry": {
@@ -1018,7 +1098,8 @@
                     "inMs": 600,
                     "color": "black"
                   }
-                }
+                },
+                "label": "阿奴到井边查看谢礼，众人化树，收下寿葫芦"
               }
             ]
           }

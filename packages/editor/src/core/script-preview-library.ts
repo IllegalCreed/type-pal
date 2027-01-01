@@ -50,6 +50,8 @@ export interface SceneInitialState {
 export interface ScriptPreviewState {
   id: string
   name: string
+  /** Ordered actor IDs for party conditions, independent of the posed sprite. */
+  party?: string[]
   scenes: SceneInitialState[]
 }
 
@@ -341,7 +343,13 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
   if (v.kind !== 'type-pal-script-preview' || v.version !== 3)
     throw new Error(`${SCRIPT_PREVIEW_PATH}: 仅支持当前 type-pal-script-preview version 3`)
   const states = array(v.states, 'states').map((raw): ScriptPreviewState => {
-    const s = object(raw, ['id', 'name', 'scenes'], '初始状态')
+    const s = object(raw, ['id', 'name', 'party', 'scenes'], '初始状态')
+    let party: string[] | undefined
+    if (Object.hasOwn(s, 'party')) {
+      party = array(s.party, 'state.party').map((value) => id(value, 'party.actorId'))
+      if (!party.length) throw new Error('预览队伍至少需要一位成员')
+      unique(party, 'state.party')
+    }
     const scenes = array(s.scenes, 'state.scenes').map((rawScene): SceneInitialState => {
       const slice = object(rawScene, ['sceneId', 'entities', 'player', 'onEnter'], '初始场景')
       const entities = array(slice.entities, 'entities').map((rawEntity): PreviewEntityState => {
@@ -392,7 +400,12 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
       scenes.map((slice) => slice.sceneId),
       'state.scenes',
     )
-    return { id: id(s.id, 'state.id'), name: id(s.name, 'name'), scenes }
+    return {
+      id: id(s.id, 'state.id'),
+      name: id(s.name, 'name'),
+      ...(party ? { party } : {}),
+      scenes,
+    }
   })
   unique(
     states.map((s) => s.id),

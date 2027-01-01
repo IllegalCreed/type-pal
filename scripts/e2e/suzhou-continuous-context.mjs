@@ -152,7 +152,7 @@ export async function continuousSuzhouContext(input, engine, options) {
   )
   assertActorRecording(story, engine)
   input.verifyEndpoint?.(story, engine === 'game')
-  assertNoUnplannedYield(story, engine)
+  assertNoUnplannedYield(story, engine, options.walks)
   let original, dockHashes, program
   if (!prior) {
     const dock = await readStart(engine, r.predecessor.report)

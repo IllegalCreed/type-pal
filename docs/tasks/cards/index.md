@@ -42,6 +42,9 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-022-1 — 余杭客栈伏击与安顿灵儿](E2E-022-1-inn-ambush.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-023-1 — 客栈夜话与赴苗疆托付](E2E-023-1-inn-departure.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-024-1 — 客栈启程与苏州码头登陆](E2E-024-1-suzhou-arrival.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-CH10-1 — 第十章回魂仙梦](E2E-CH10-1-dream.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [E2E-CH11-1 — 第十一章试炼窟与求雨](E2E-CH11-1-trial.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [E2E-CH12-1 — 第十二章南诏与结局](E2E-CH12-1-finale.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [E2E-TURNS-1 — 旧章节转向、退场末步和换色复验](E2E-TURNS-1-early-facing.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -557,6 +560,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-CH5-1 — 第五章扬州擒贼与第六章蛤蟆山惊变](E2E-CH5-1-yangzhou.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH7-1 — 第七章京城蝶恋](E2E-CH7-1-capital.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CH8-1 — 第八章蜀山与锁妖塔](E2E-CH8-1-shushan.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CH9-1 — 第九章苗疆寻药](E2E-CH9-1-miao.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-CHECKPOINT-REUSE-1 — 按实际依赖复用 Reforge 分片终档](E2E-CHECKPOINT-REUSE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-INN-GREETING-PAINT-1 — 回客栈时李大娘转身与对白首帧](E2E-INN-GREETING-PAINT-1.md) | done | 完成证据、历史签字与交接见原卡。 |

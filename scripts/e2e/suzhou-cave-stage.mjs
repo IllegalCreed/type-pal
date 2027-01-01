@@ -64,6 +64,7 @@ export const nightField = (scene) =>
     's166',
     's167',
     's168',
+    's192',
   ].includes(scene)
 
 // Reforge retires an explicit dissolve immediately after putting step 72
@@ -107,17 +108,30 @@ export function explicitDissolves({ story, rows }, layers, duration) {
   })
 }
 
-export function exposure(row, game) {
+export function returnLighting(scene, route) {
+  if (!route) return nightField(scene)
+  const expected = route.get(scene)
+  assert(['day', 'night'].includes(expected), `unregistered return lighting for ${scene}`)
+  return expected === 'night'
+}
+
+// L28863 applies the same two-level wave as the blood pool to both
+// floors of the Fire Qilin Cave, even on a return through the teleporter.
+export function waveField(scene) {
+  return ['s059', 's201', 's212'].includes(scene)
+}
+
+export function exposure(row, game, route) {
   const fx = row.effects,
     key = `lighting at frame ${row.id}`
   assert(!fx.battle && !row.cinematic && !fx.dither && !fx.shake, key)
-  if (row.world?.scene === 's059') {
+  if (waveField(row.world?.scene)) {
     assert.equal(fx.wave, 2, key)
     assert.equal(fx.fieldMotion?.shift, 0, key)
     if (row.painted) assert.equal(fx.fieldMotion?.wave?.[0], 2, key)
   } else assert(!fx.wave, key)
   if (row.black) return
-  const dark = nightField(row.world.scene)
+  const dark = returnLighting(row.world.scene, route)
   if (game) assert.deepEqual([fx.paletteNumber, fx.nightPalette], [0, dark], key)
   else assert.deepEqual(fx.tint, dark ? [117, 229, 255] : [255, 255, 255], key)
 }

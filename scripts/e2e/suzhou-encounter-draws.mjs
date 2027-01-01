@@ -280,9 +280,9 @@ function inspectTurns(release, expect) {
   return turns
 }
 
-// Both servants arrive at step 16. The original auto-script hides before submitting
-// that step. The authored timeline submits its last pose before hiding.
-function inspectServants(release, game, { check, expect, issue }) {
+// The last update of the 0x09 wait draws both arrivals before
+// L5783–5784 hide the servants. Require the full path on each side.
+function inspectServants(release, { check, expect, issue }) {
   const first = release[0]
   const exits = {}
   for (const [id, x, y, turn] of [
@@ -293,7 +293,7 @@ function inspectServants(release, game, { check, expect, issue }) {
     const expected = [
       [x, y, 3],
       [x, y, turn],
-      ...Array.from({ length: game ? 15 : 16 }, (_, i) => offsets(x, y, i + 1)),
+      ...Array.from({ length: 16 }, (_, i) => offsets(x, y, i + 1)),
     ]
     check(`exit-${id}`, path, expected, first)
     const moving = release.filter((r) => pose(r, id)?.position[0] > x)
@@ -316,7 +316,7 @@ function inspectServants(release, game, { check, expect, issue }) {
   return exits
 }
 
-export function inspectBattleReturn(release, game, checks) {
+export function inspectBattleReturn(release, checks) {
   const { expect, check, issue } = checks
   const first = release[0]
   if (first && hasDialogueInk(first)) issue('first-return-not-cleared', first)
@@ -344,7 +344,7 @@ export function inspectBattleReturn(release, game, checks) {
     }
   }
   const turns = inspectTurns(release, expect)
-  const exits = inspectServants(release, game, checks)
+  const exits = inspectServants(release, checks)
   return { first: first.id, turns, exits }
 }
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { basename, dirname } from 'node:path'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertActorRecording } from './actor-recording-contract.mjs'
+import { bindMoveWaitProducer } from './automatic-move-wait.mjs'
 import { auditAutomaticSteps } from './automatic-step-projection.mjs'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
@@ -122,7 +123,7 @@ export async function readSuzhouRecording(path, engine, source, findings, option
   )
   for (const trace of [story, fresh]) {
     assertActorRecording(trace, engine)
-    assertNoUnplannedYield(trace, engine)
+    assertNoUnplannedYield(trace, engine, trace === story ? options.walks : undefined)
   }
   assert.deepEqual(verifyStart(engine, story, original), checks.predecessorRestore)
   assert.deepEqual(
@@ -255,6 +256,10 @@ async function audit(
   },
 ) {
   const { engine, profile, markers, storyBounds } = r
+  if (engine === 'reforge') {
+    bindMoveWaitProducer(r, story)
+    if (fresh) bindMoveWaitProducer(r, fresh)
+  }
   const steps = verifyWalk(r, story, fresh)
   for (const inspect of [inspectStoryWalkCycle, inspectOrdinaryPlayerStride]) {
     const result = inspect(r, story, presentation, steps.stride)

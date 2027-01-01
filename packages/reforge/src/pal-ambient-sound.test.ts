@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { duetCallers, sourceAmbientTrace, threeStageCallers } from './__tests__/pal-auto-cases.js'
+import { forestSoundTrace } from './__tests__/pal-auto-miao.js'
 import { autos, hash, library, observe, walkCommands } from './__tests__/pal-auto-trace.js'
 import { expectDefined } from './defined.js'
 import ledger from './pal-unified-steps-acceptance-ledger.json' with { type: 'json' }
@@ -19,6 +20,20 @@ test('shared sound routines are self-free and use only sound and local control',
       expect(row.sourceCallers.map(({ key }) => key)).toEqual(threeStageCallers)
       expect([...kinds].sort()).toEqual(['branch', 'breakLoop', 'loop', 'playSound', 'wait'])
       expectThreeStageSource(definition.body)
+    } else if (row.id === 'environment-sound-varied') {
+      // The original L38674 random walk includes same-tick jumps and delayed retries.
+      expect(await hash(definition.body)).toBe(
+        '4a01e4b54916ef9c1f736e41704699e4a3697df995b2ed8d3101b3c8c09c295c',
+      )
+      expect([...kinds].sort()).toEqual([
+        'branch',
+        'breakLoop',
+        'continueLoop',
+        'loop',
+        'playSound',
+        'repeat',
+        'wait',
+      ])
     } else {
       const duet = row.id === 'environment-sound-duet'
       expect(await hash(definition.body)).toBe(
@@ -100,7 +115,11 @@ test.each(
 )('preserves long sound sequences and RNG: $key seed=$seed', async (entry) => {
   const flow = expectDefined(autos.get(entry.key))
   const actual = await observe(flow, { ...entry, effects: 180, milliseconds: 180000 })
-  if (threeStageCallers.includes(entry.key)) {
+  if (entry.key === 's176/e2930/auto/default') {
+    const expected = forestSoundTrace(entry.key, entry.seed)
+    expect(actual.trace).toStrictEqual(expected)
+    expect(actual.effects).toBe(expected.filter(({ command }) => command).length)
+  } else if (threeStageCallers.includes(entry.key)) {
     // Keep all 32 historical seeds and their full horizon. Use SSS for
     // each random draw, cue and timestamp after the timing correction.
     const expected = sourceAmbientTrace('three-stage', entry.seed, 180_000, 180)

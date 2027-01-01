@@ -181,10 +181,10 @@ export function admitHike(source, start, save, fights) {
   }
 }
 
-function life(state, scene, n) {
+function life(state, scene, n, activeState) {
   if (state.gs) {
     const e = state.gs.allEventObjects[n]
-    assert.equal(e.sState, e.sVanishTime > 0 ? -2 : 2)
+    assert.equal(e.sState, e.sVanishTime > 0 ? -activeState : activeState)
     return e.sVanishTime
   }
   const value = state.world.entityLifecycles[scene]?.[`e${n}`]
@@ -196,7 +196,7 @@ function life(state, scene, n) {
 // advanceWorld runs lifecycle before action frames and the interaction
 // key. A battle or a reserved touch owns the tick before input. Only
 // credit a same-tick conversation when the actual dispatch is recorded.
-function lifecycleBeat(beat, events, causes, visit, delivered) {
+export function lifecycleBeat(beat, events, causes, visit, delivered) {
   const stop = events.find(
     (e) =>
       e.sceneVisit === visit &&
@@ -251,7 +251,7 @@ function lifecycleBeat(beat, events, causes, visit, delivered) {
 // The lifecycle then advances before the first draw that publishes control.
 // Credit exactly that world step only if the interactive owner had already
 // released the script before its clock. A completion on the step is too late.
-function lifecycleBeats(story) {
+export function lifecycleBeats(story) {
   const beats = caveBeats(story, false, [])
   const control = story.events.filter((e) => e.kind === 'control')
   for (const [i, resume] of control.entries()) {
@@ -317,12 +317,13 @@ export function hikeRetirements(ctx, start, fights, encounters = ctx.r.encounter
   for (const [n, num] of fights.encounters) {
     const scene = `s${String(n).padStart(3, '0')}`,
       id = `e${num}`
-    const incoming = life(start, scene, num)
+    const activeState = fights.passable?.includes(num) ? 1 : 2
+    const incoming = life(start, scene, num, activeState)
     const battle = encounters.find((e) => e.id === id)
     const previous =
       (n === 54 && (num === 927 || num === 929)) || (fights.alreadyDefeated?.includes(num) ?? false)
     assert.equal(incoming > 0, previous)
-    const final = life(save, scene, num)
+    const final = life(save, scene, num, activeState)
     if (!previous && !battle) {
       assert.equal(final, 0, id)
       continue

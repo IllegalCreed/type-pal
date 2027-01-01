@@ -74,7 +74,7 @@ function receiptGroups(trace, game, sources) {
       trace.causes.filter((e) => e.phase === 'auto-step'),
       (e) => `e${e.actor}`,
     )
-  const history = runtimeWaitHistory(trace.causes)
+  const history = runtimeWaitHistory(trace.causes, trace.events)
   const { previousTrace, payload } = suzhouEntry(trace, false)
   if (previousTrace) {
     const { sceneId: scene } = payload.position

@@ -185,3 +185,30 @@ export function bindBattleSounds(events) {
   }
   return { requests, sounds }
 }
+
+// The audio context survives a same-page cut. Subtract only the interval
+// proven suspended on both sides of the media recorder's acknowledgement.
+export function resumeSound(previous, report) {
+  if (!previous) return
+  assert.equal(report.mode, 'continuous')
+  const { last, parked } = previous
+  if (report.profile !== 'capture') return last
+  const { native, release } = report.frameResume
+  const { wallThrough, resumedAt, ...held } = release.media
+  assert.deepEqual(held, parked)
+  assert.equal(held.id, native.park.id)
+  assert(held.playheads.audioSeconds.length)
+  assert(last.atMs <= held.wallFrom && held.wallFrom <= held.pausedAt)
+  assert(held.pausedAt <= wallThrough && wallThrough <= resumedAt && resumedAt <= native.releasedAt)
+  return { ...last, atMs: last.atMs + (wallThrough - held.pausedAt) }
+}
+
+// Carry every real start, including non-ambient effects that interrupt an
+// earlier cue. Only a bound report from the same page can extend a lifetime.
+export function chapterSoundTail(recording, report, previous) {
+  assert.equal(recording.engine, report.engine)
+  assert.equal(recording.timeOrigin, report.last.document)
+  const { sounds } = bindBattleSounds(recording.events)
+  const last = sounds.at(-1) ?? resumeSound(previous, report)
+  if (last) return { last, parked: report.framePark.media }
+}

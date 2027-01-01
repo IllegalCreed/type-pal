@@ -117,9 +117,9 @@ export function walkTick(
   }
 }
 
-// Pure horizontal and vertical party movements have a single projected
-// component. Their stride is 2 * speed or speed, not a diagonal hypotenuse.
-// Keep authored oblique movement and NPC line interpolation independent.
+// The party advances its two projected axes independently. On a skew
+// approach one component can finish several beats before the other.
+// Work in units of 16x8 pixels and leave NPC line interpolation unchanged.
 export function partyWalkTick(
   pos: GridPos,
   to: GridPos,
@@ -127,20 +127,23 @@ export function partyWalkTick(
 ): ReturnType<typeof walkTick> {
   const dc = to.col - pos.col,
     dr = to.row - pos.row
-  if (Math.abs(dc) !== Math.abs(dr)) return walkTick(pos, to, speed)
-  const half = SPEED_GRID[speed] / 2
+  const dx = dc - dr,
+    dy = dc + dr
+  const limit = SPEED_GRID[speed]
   const facing = facingToward(pos, to)
-  if (Math.abs(dc) <= half) return { pos: { ...to }, facing, done: true }
+  if (Math.max(Math.abs(dx), Math.abs(dy)) <= limit) return { pos: { ...to }, facing, done: true }
+  const x = Math.max(-limit, Math.min(dx, limit))
+  const y = Math.max(-limit, Math.min(dy, limit))
   return {
-    pos: { ...pos, col: pos.col + Math.sign(dc) * half, row: pos.row + Math.sign(dr) * half },
+    pos: { ...pos, col: pos.col + (x + y) / 2, row: pos.row + (y - x) / 2 },
     facing,
     done: false,
   }
 }
 
 /** A patrol on a single diamond axis finishes on the last whole stride.
- * PAL's two-axis shortcut can teleport on skew lines, so those and player
- * choreography retain their constant projected speed. */
+ * PAL's two-axis shortcut can teleport on skew lines, so non-axis
+ * entity walks retain their constant projected speed. */
 export function patrolTick(
   pos: GridPos,
   to: GridPos,

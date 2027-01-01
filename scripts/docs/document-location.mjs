@@ -96,6 +96,7 @@ import {
   loadGovernanceSourceBindings,
   loadGuiyinSourceBindings,
   loadJadeGateSourceBindings,
+  loadMiaoSourceBindings,
   loadShushanSourceBindings,
   loadYangzhouSourceBindings,
 } from './testing-governance-source-bindings.mjs'
@@ -126,6 +127,7 @@ import {
   assertGuiyinStagePublication,
   assertIngredientsStagePublication,
   assertJadeGateStagePublication,
+  assertMiaoStagePublication,
   assertPrescriptionStagePublication,
   assertRecoveryStagePublication,
   assertShushanStagePublication,
@@ -148,6 +150,7 @@ import {
   isTestingSourceBridgePath,
   isTestingStageEvidencePath,
   jadeGateStageEvidencePath,
+  miaoStageEvidencePath,
   prescriptionStageEvidencePath,
   recoveryStageEvidencePath,
   shushanStageEvidencePath,
@@ -411,14 +414,6 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     (revision) => loadGitDocumentTree(root, revision, [testingCatalogPath]),
   )
   const readCurrentSource = (sourcePath) => ordinaryBytes(root, sourcePath)
-  const governance = admission.testingGovernanceBindings
-  const rebindings =
-    governance &&
-    loadGovernanceSourceBindings(
-      governance,
-      loadGitDocumentTree(root, governance.baseRevision, []).read,
-      readCurrentSource,
-    )
   // Apply source updates newest first for both document and metadata reads.
   function sourceApplicability({
     readCurrent,
@@ -565,8 +560,20 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const shushanBase =
     shushanRevision &&
     loadGitDocumentTree(root, shushanRevision, [testingCatalogPath, testingE2EStoryContractPath])
+  const miaoRevision = admission.testingCatalogMiaoBaseRevision
+  if (miaoRevision !== undefined) assert(shushanBase && /^[a-f0-9]{40}$/u.test(miaoRevision))
+  const miaoBase =
+    miaoRevision &&
+    loadGitDocumentTree(root, miaoRevision, [testingCatalogPath, testingE2EStoryContractPath])
+  const miaoBindings =
+    miaoBase && loadMiaoSourceBindings(miaoRevision, miaoBase.read, readCurrentSource)
   const shushanBindings =
-    shushanBase && loadShushanSourceBindings(shushanRevision, shushanBase.read, readCurrentSource)
+    shushanBase &&
+    loadShushanSourceBindings(
+      shushanRevision,
+      shushanBase.read,
+      miaoBindings?.readPrevious ?? readCurrentSource,
+    )
   const capitalBindings =
     capitalBase &&
     loadCapitalSourceBindings(
@@ -608,6 +615,15 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       ingredientsRevision,
       ingredientsBase.read,
       gateBindings?.readPrevious ?? readCurrentSource,
+    )
+  // A later chapter can rebind an oracle that was already reviewed by governance.
+  const governance = admission.testingGovernanceBindings
+  const rebindings =
+    governance &&
+    loadGovernanceSourceBindings(
+      governance,
+      loadGitDocumentTree(root, governance.baseRevision, []).read,
+      villageBindings?.readPrevious ?? readCurrentSource,
     )
   const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
   if (innDepartureRevision !== undefined)
@@ -810,6 +826,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     },
     restoreBindings(path, current, inputs) {
       // Direct validation and dependency reads must replay the same catalog.
+      if (miaoBase && path === testingCatalogPath) {
+        assertMiaoStagePublication(miaoBindings.publicationBase, current, additions)
+        current = miaoBase.read(path)
+      } else if (miaoBindings) current = miaoBindings.restore(path, current)
       if (shushanBase && path === testingCatalogPath) {
         assertShushanStagePublication(shushanBindings.publicationBase, current, additions)
         current = shushanBase.read(path)
@@ -887,6 +907,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
                 yangzhouBase?.read(path),
                 capitalBase?.read(path),
                 shushanBase?.read(path),
+                miaoBase?.read(path),
               )
             : current
         return restoreTestingE2ESuzhouArrivalPublication(
@@ -1047,6 +1068,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
       (row.path !== recoveryStageEvidencePath || recoveryBase !== undefined) &&
+      (row.path !== miaoStageEvidencePath || miaoBase !== undefined) &&
       (row.path !== shushanStageEvidencePath || shushanBase !== undefined) &&
       (row.path !== capitalStageEvidencePath || capitalBase !== undefined) &&
       (!yangzhouStageEvidencePaths.has(row.path) || yangzhouBase !== undefined) &&
@@ -1232,7 +1254,8 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     }
     const addition = additions.get(path)
     if (addition) {
-      const beforeShushan = shushanBindings?.restore(path, current) ?? current
+      const beforeMiao = miaoBindings?.restore(path, current) ?? current
+      const beforeShushan = shushanBindings?.restore(path, beforeMiao) ?? beforeMiao
       const beforeCapital = capitalBindings?.restore(path, beforeShushan) ?? beforeShushan
       const beforeYangzhou = yangzhouBindings?.restore(path, beforeCapital) ?? beforeCapital
       const beforeGuiyin = guiyinBindings?.restore(path, beforeYangzhou) ?? beforeYangzhou
@@ -1506,6 +1529,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     read,
     readBuffer,
     readPublishedTestingSource(entry, path) {
+      if (miaoBindings) entry = miaoBindings.publishedEntry(entry, path)
       if (shushanBindings) entry = shushanBindings.publishedEntry(entry, path)
       if (capitalBindings) entry = capitalBindings.publishedEntry(entry, path)
       if (yangzhouBindings) entry = yangzhouBindings.publishedEntry(entry, path)
@@ -1589,6 +1613,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       retirementList.assertUnchanged()
       versionRebinding?.assertUnchanged()
       rebindings?.assertUnchanged()
+      miaoBindings?.assertUnchanged()
       shushanBindings?.assertUnchanged()
       capitalBindings?.assertUnchanged()
       yangzhouBindings?.assertUnchanged()

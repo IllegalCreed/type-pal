@@ -7892,7 +7892,7 @@
           "lines": "5-5",
           "anchor": "test('鬼阴坛告别",
           "role": "oracle",
-          "sha256": "1885f0ba976a1cd35f97eb665f60c0f1ccdd68fc5498785a84abe8d0daaa75a2"
+          "sha256": "14a4dbf1afb375b088132d0b2c24ce7c6a71ce2a66056631cb1765e809dc9acd"
         },
         {
           "path": "packages/reforge/src/battle/pal-cure-status-corrections.test.ts",
@@ -8392,6 +8392,22 @@
                 "anchor": "supplySupplementalSceneObjects(gs",
                 "role": "saved-game-caller",
                 "sha256": "b229d99d520d17c27192045a6c0cfcb3d8ba40c794a73613ef7a8db5df0b9a83"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "鬼阴坛告别的断言和入口不变。同文件中桃花林阿奴退场改为一次进场完成，回访及恢复后不再揭场。保留原验证及版本。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/pal-story-corrections.test.ts",
+                "lines": "5-5",
+                "anchor": "test('鬼阴坛告别",
+                "role": "oracle",
+                "sha256": "1885f0ba976a1cd35f97eb665f60c0f1ccdd68fc5498785a84abe8d0daaa75a2"
               }
             ]
           }
@@ -12994,10 +13010,10 @@
         },
         {
           "path": "scripts/e2e/baihe-background.mjs",
-          "lines": "391-398",
+          "lines": "393-400",
           "anchor": "export function auditBaiheBackground",
           "role": "actor",
-          "sha256": "be8aa5ff62c58c6317f84224ade6faf26e05e84ab4483361cc6d8a0cc43acfb3"
+          "sha256": "4a0b3d6987315fc9d2d3433dd4f1b3ee3bed605104eaa9cdffc39d8370aa0541"
         },
         {
           "path": "scripts/e2e/stationary-reveal.mjs",
@@ -13145,6 +13161,22 @@
                 "anchor": "export function auditBaiheBackground",
                 "role": "actor",
                 "sha256": "e354e3b6b1c6985867f14d78ceeec413f015f2de3e526ef78c9b9b0ff319f54b"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "复核菜园人物巡路的来源判别与末步。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/baihe-background.mjs",
+                "lines": "391-398",
+                "anchor": "export function auditBaiheBackground",
+                "role": "actor",
+                "sha256": "be8aa5ff62c58c6317f84224ade6faf26e05e84ab4483361cc6d8a0cc43acfb3"
               }
             ]
           }
@@ -13848,10 +13880,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "49-60",
+          "lines": "45",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
         }
       ],
       "publicCallers": [
@@ -13961,6 +13993,22 @@
                 "anchor": "const finalControl =",
                 "role": "split",
                 "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "核对分屏终点改从章节登记读取后，第三章仍在白河村还权。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "49-60",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
               }
             ]
           }
@@ -14148,10 +14196,10 @@
         },
         {
           "path": "scripts/e2e/guiyin-hike-cast.mjs",
-          "lines": "128-135",
+          "lines": "133-140",
           "anchor": "export function trailCast",
           "role": "draws",
-          "sha256": "9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202"
+          "sha256": "d9f02d4a9f8663bf6358682a9a0916de340c7eaca1fd4e9328fabc230b7de8d6"
         },
         {
           "path": "scripts/e2e/guiyin-guide-cast.mjs",
@@ -14169,10 +14217,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "49-60",
+          "lines": "45",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
         }
       ],
       "publicCallers": [
@@ -14286,6 +14334,29 @@
                 "anchor": "const finalControl =",
                 "role": "split",
                 "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "复核鬼阴山场景动画的帧序和分屏终点。新增的两种动画精灵只在大理出现，第四章仍在扬州城外还权。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/guiyin-hike-cast.mjs",
+                "lines": "128-135",
+                "anchor": "export function trailCast",
+                "role": "draws",
+                "sha256": "9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202"
+              },
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "49-60",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
               }
             ]
           }
@@ -14501,10 +14572,10 @@
         },
         {
           "path": "scripts/e2e/yangzhou-ambient.mjs",
-          "lines": "14-21",
+          "lines": "26-33",
           "anchor": "export function ambientTasks(",
           "role": "comparison",
-          "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+          "sha256": "f0dd634a8d6a6944e2108a80dc715b76af746b2b83febc5fb369440973d51f9e"
         },
         {
           "path": "scripts/e2e/yangzhou-chapter-checks.mjs",
@@ -14529,10 +14600,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "369-376",
+          "lines": "354-361",
           "anchor": "function section(side, chapter)",
           "role": "split",
-          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
         }
       ],
       "publicCallers": [
@@ -14625,6 +14696,29 @@
                 "anchor": "function section(side, chapter)",
                 "role": "split",
                 "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "核对扬州环境声调用者、081 切分位置与原录制边界。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/yangzhou-ambient.mjs",
+                "lines": "14-21",
+                "anchor": "export function ambientTasks(",
+                "role": "comparison",
+                "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+              },
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "369-376",
+                "anchor": "function section(side, chapter)",
+                "role": "split",
+                "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
               }
             ]
           }
@@ -14819,10 +14913,10 @@
         },
         {
           "path": "scripts/e2e/yangzhou-ambient.mjs",
-          "lines": "14-21",
+          "lines": "26-33",
           "anchor": "export function ambientTasks(",
           "role": "comparison",
-          "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+          "sha256": "f0dd634a8d6a6944e2108a80dc715b76af746b2b83febc5fb369440973d51f9e"
         },
         {
           "path": "scripts/e2e/yangzhou-mountain.mjs",
@@ -14882,10 +14976,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "369-376",
+          "lines": "354-361",
           "anchor": "function section(side, chapter)",
           "role": "split",
-          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
         }
       ],
       "publicCallers": [
@@ -14989,6 +15083,29 @@
                 "anchor": "function section(side, chapter)",
                 "role": "split",
                 "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "核对山道环境声调用者及共用录像中 081 后的起点。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/yangzhou-ambient.mjs",
+                "lines": "14-21",
+                "anchor": "export function ambientTasks(",
+                "role": "comparison",
+                "sha256": "1a7133941c5b347c9ef23f0a8cb9239d4e12123dbba3892acd5fcad326310cc7"
+              },
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "369-376",
+                "anchor": "function section(side, chapter)",
+                "role": "split",
+                "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
               }
             ]
           }
@@ -15344,10 +15461,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "49-60",
+          "lines": "45",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
         }
       ],
       "publicCallers": [
@@ -15455,6 +15572,22 @@
                 "anchor": "function section(side, chapter)",
                 "role": "split",
                 "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+              }
+            ]
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "核对分屏终点改从章节登记读取后，第七章仍在蜀山山门还权。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "49-60",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
               }
             ]
           }
@@ -15635,10 +15768,10 @@
         },
         {
           "path": "scripts/e2e/continuous-story-split.mjs",
-          "lines": "49-60",
+          "lines": "45",
           "anchor": "const finalControl =",
           "role": "split",
-          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
         }
       ],
       "publicCallers": [
@@ -15680,6 +15813,463 @@
             "date": "2026-12-30",
             "action": "dual-run-working-tree",
             "evidence": "docs/tasks/evidence/E2E-CH8-1-shushan-20261230.md",
+            "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
+          },
+          {
+            "action": "miao-chapter-source-rebinding",
+            "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+            "scope": "核对分屏终点改从章节登记读取后，第八章仍在圣姑家还权。保留原实录和判定。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/continuous-story-split.mjs",
+                "lines": "49-60",
+                "anchor": "const finalControl =",
+                "role": "split",
+                "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-158-242",
+      "kind": "e2e-stage",
+      "title": "苗疆寻药",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex"],
+      "domain": "e2e",
+      "module": "miao",
+      "canonical": "e2e/stages/158-242-miao/report.md",
+      "index": "e2e/stages/158-242-miao/README.md",
+      "evidence": "e2e/evidence/e2e-158-242.json",
+      "tags": ["story", "npc", "checkpoint", "visual"],
+      "lastVerified": "2027-01-01",
+      "dependsOn": ["e2e-contract", "e2e-121-157"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/miao-bough.mjs",
+          "lines": "35-40",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "22240e9f54c4fd9755ab5a6174588508611fdbf727df59b3a7e05497bb853cb5"
+        },
+        {
+          "path": "scripts/e2e/miao-cavern.mjs",
+          "lines": "234-239",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "f10fd8335fabeb8849ad96a77db6fc67685f2a606043963e7ffe3e5391dfecc6"
+        },
+        {
+          "path": "scripts/e2e/miao-clearing.mjs",
+          "lines": "75-80",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "63ef4185549abeeb1628ab15012d5629e3ccffca7a049991a462a70a2d3477a2"
+        },
+        {
+          "path": "scripts/e2e/miao-dali.mjs",
+          "lines": "270-275",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "f4e952d77da13e1bdee7f98d1d06c3c3e7457ebc6d59261446ab20f4ac0c0c30"
+        },
+        {
+          "path": "scripts/e2e/miao-descent.mjs",
+          "lines": "80-86",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "1e86d726418029acfb49b48893bc83543a4237acc458de80027873f76f386065"
+        },
+        {
+          "path": "scripts/e2e/miao-farside.mjs",
+          "lines": "39-44",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "58471ffd5523e8de09b92ec70727cde12571f5a83e70605c2150feb46bc69181"
+        },
+        {
+          "path": "scripts/e2e/miao-first-flight.mjs",
+          "lines": "6-10",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "abc20e52c47582b2f7015babb83353a24f0a6d9c0d6df95dc073b5654287954e"
+        },
+        {
+          "path": "scripts/e2e/miao-first-gift.mjs",
+          "lines": "6-10",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "d21da96c24ba17c456c00d09a25494684818f092f0637df606f1ac1437023826"
+        },
+        {
+          "path": "scripts/e2e/miao-gardens.mjs",
+          "lines": "169-175",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "aa35140c15362d165da1e2496cde22066dd531369fc1df8f29d131abd53bffa6"
+        },
+        {
+          "path": "scripts/e2e/miao-hollows.mjs",
+          "lines": "25-29",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "e0c31598825902b3e86d46bbf0379d5121c7625c11f27e0cc0c6af030f916341"
+        },
+        {
+          "path": "scripts/e2e/miao-home.mjs",
+          "lines": "67-67",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "1a2803a99865697ab89f8986dc1e2f01306132b69bc60b08cf356b4a4b9c956b"
+        },
+        {
+          "path": "scripts/e2e/miao-nest.mjs",
+          "lines": "140-145",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "13c827e8f7a2ffa4b745a8a6156d7d720071570205cd4df16d76b9daa0725400"
+        },
+        {
+          "path": "scripts/e2e/miao-no-target.mjs",
+          "lines": "28-35",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "0cf9650c72c56801fa1ccb6b961ad879542bcdedaec72c671d8109c43c6c45eb"
+        },
+        {
+          "path": "scripts/e2e/miao-north.mjs",
+          "lines": "39-43",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "901fbd0376474797274a74b20073957a91ddd4a5e390de8f35148f503ac3a721"
+        },
+        {
+          "path": "scripts/e2e/miao-orchard.mjs",
+          "lines": "53-59",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "0b5b076314f80721acb1f8c0246649b5377d25c4da43480689f6855ed37c138f"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-end.mjs",
+          "lines": "63-68",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "6a8580562e3e7e546cd3adebe0abc26e4dfbf3150857393ddadad790e892888d"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-homes.mjs",
+          "lines": "131-136",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "fcda67d39e49f9930887832fe128258e35730eda50cb40cca0c6adb4749fcbb1"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-road.mjs",
+          "lines": "395-400",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "77b67a42b65ea934e14220afdf00a7df5e662c7f5070a2d70391d7cc2074bef4"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-village.mjs",
+          "lines": "329-334",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "8f7adb8489159de0ced905a77d68e3ef9163b541073c320049f35797f76894bf"
+        },
+        {
+          "path": "scripts/e2e/miao-perch.mjs",
+          "lines": "42-46",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "62a6176fb2c9456e3d8c52392506e62b23535d369417373389312a95e089d876"
+        },
+        {
+          "path": "scripts/e2e/miao-phoenix.mjs",
+          "lines": "94-98",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "07a539b2007faa3d7cc8e2f4b6bde5ef4d8edff903f7d7a3b0e8ae9e66a0d522"
+        },
+        {
+          "path": "scripts/e2e/miao-raptor.mjs",
+          "lines": "26-30",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "eab3c8421712641bfb7280b513db09f153a8119788848d57d5740eaf7ba64582"
+        },
+        {
+          "path": "scripts/e2e/miao-road.mjs",
+          "lines": "41-47",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "951f358154c427466d305eaeb4d5a11a83dace11debeab97ee68987769fdd3c6"
+        },
+        {
+          "path": "scripts/e2e/miao-second-flight.mjs",
+          "lines": "25-29",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "52fa588cc934e6331e26a95a6ac405aeedcf47eafd4d483e5e3c412ed234e449"
+        },
+        {
+          "path": "scripts/e2e/miao-second-gift.mjs",
+          "lines": "6-10",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "b8e93f3bf1847a4332e865f813ad88c5cf8e30b85c3f3082956549481eaf1a15"
+        },
+        {
+          "path": "scripts/e2e/miao-treetops.mjs",
+          "lines": "26-30",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "a5fe717480d7741a4c072af5e98ed660e6b826df8012a8aa7abbac963d1e1f2b"
+        },
+        {
+          "path": "scripts/e2e/miao-twig.mjs",
+          "lines": "24-28",
+          "anchor": "if (directStoryCommand(import.meta.url))",
+          "role": "caller",
+          "sha256": "b3e1f566f8f79514d1e5925f37b14f5cc0c2304c215c4d7c46465b28f5e07f14"
+        },
+        {
+          "path": "scripts/e2e/miao-chapter.mjs",
+          "lines": "74-78",
+          "anchor": "export function miaoPlan(",
+          "role": "comparison",
+          "sha256": "02ddda35b8f941906b024daa724533b1a730732a237d7c5d8d04e981c186fe44"
+        },
+        {
+          "path": "scripts/e2e/miao-chapter-checks.mjs",
+          "lines": "1-8",
+          "anchor": "export const miaoComparators =",
+          "role": "comparison",
+          "sha256": "121afe49a0059f0bca68fd7fa54e6b830b603f03475ff7ad7b0baf0d5f810fe1"
+        },
+        {
+          "path": "scripts/e2e/miao-march-compare.mjs",
+          "lines": "218-225",
+          "anchor": "export function inspectMarch(",
+          "role": "comparison",
+          "sha256": "fea4490c0bca48e8d88fff541a00d4e03afaef4ec8fc37d457fbcd74352454df"
+        },
+        {
+          "path": "scripts/e2e/miao-flight-compare.mjs",
+          "lines": "52-59",
+          "anchor": "export async function compareFlight(",
+          "role": "comparison",
+          "sha256": "f5c40a40cd9cd57aa3ce768ea78d89551561e024e25eb065fc8f421925ef7bd5"
+        },
+        {
+          "path": "scripts/e2e/miao-phoenix-compare.mjs",
+          "lines": "153-155",
+          "anchor": "export async function comparePhoenix(",
+          "role": "comparison",
+          "sha256": "0d7f33ce8bc3e577366ac2ea85a8a6298de0e272e3eb4349807950ab233b1efe"
+        },
+        {
+          "path": "scripts/e2e/miao-passage-compare.mjs",
+          "lines": "198-205",
+          "anchor": "export async function comparePassage(",
+          "role": "comparison",
+          "sha256": "56a4160471369035a9ab2c23213c4c701fbdd87c0b40462c26f08404f1c46187"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-checks.mjs",
+          "lines": "43-50",
+          "anchor": "export async function comparePeach(",
+          "role": "comparison",
+          "sha256": "585ecedfc89894f72da50d126b391db77c1d4f078e1978fa3bec4dc9b3cbfd23"
+        },
+        {
+          "path": "scripts/e2e/miao-dialogue-stride.mjs",
+          "lines": "52-59",
+          "anchor": "export function dialogueStride(",
+          "role": "draws",
+          "sha256": "2da5a823255cdabf8ab25f4e20ed56dcab0545e79bb79f4652b34673fea2abae"
+        },
+        {
+          "path": "scripts/e2e/miao-drops.mjs",
+          "lines": "92-99",
+          "anchor": "export function rewardCurtain(",
+          "role": "draws",
+          "sha256": "f3d31b432c307318401c08b34ee4a26adc7a4a51e6cf8aac19a02f915ce4cb88"
+        },
+        {
+          "path": "scripts/e2e/miao-village-approach.mjs",
+          "lines": "69-76",
+          "anchor": "export function inspectApproach(",
+          "role": "draws",
+          "sha256": "f7a684c29eb0359ef85207a1ca58f396262267bcd26dd373477f2fef56124410"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-battle.mjs",
+          "lines": "218-225",
+          "anchor": "export function woodBattle(",
+          "role": "comparison",
+          "sha256": "41aaad708aa7fbd90dcbad77f726922071f4f8ee73fade78f26ee503d0e1bdeb"
+        },
+        {
+          "path": "scripts/e2e/miao-touch-stride.mjs",
+          "lines": "9-16",
+          "anchor": "export function touchStride(",
+          "role": "draws",
+          "sha256": "eff5c3a562d85fd22a86f6112f6ee06fa6c772c8aa4a6ad86612e43cfe21a73d"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-meeting.mjs",
+          "lines": "9-16",
+          "anchor": "export function meetingStride(",
+          "role": "draws",
+          "sha256": "16cb1880e43cfba80334f5dfbbed56089317f9e9c9525f77f9b9b279e548b3a0"
+        },
+        {
+          "path": "scripts/e2e/miao-peach-light.mjs",
+          "lines": "215-222",
+          "anchor": "export function woodLight(",
+          "role": "draws",
+          "sha256": "d5869d2e640c09e2298abc7edeb00f87c226954c19990e755dc1056cae043812"
+        },
+        {
+          "path": "scripts/e2e/story-dissolve-frames.mjs",
+          "lines": "42-49",
+          "anchor": "export function explicitDissolves(",
+          "role": "draws",
+          "sha256": "ffff0145d5a4762ab21aed8177808fc92bb80b7adc7fd09f7437f6eb7847bf3a"
+        },
+        {
+          "path": "scripts/e2e/miao-dali-checks.mjs",
+          "lines": "271-278",
+          "anchor": "export async function compareDali(",
+          "role": "comparison",
+          "sha256": "3b1ef29905d5f17f5cd09309fb5a6fb278bafc3ffb1b850bf0199dab6a2a0190"
+        },
+        {
+          "path": "scripts/e2e/miao-dali-wave.mjs",
+          "lines": "42-49",
+          "anchor": "export function checkLavaWaves(",
+          "role": "draws",
+          "sha256": "a097a8f5243dd371e2b713f0a0bfa47cef5189d3cf70fe6eb5a616518c3a9eba"
+        },
+        {
+          "path": "scripts/e2e/miao-dali-pursuit.mjs",
+          "lines": "203-210",
+          "anchor": "export function verifyLava(",
+          "role": "comparison",
+          "sha256": "b8426c4a36efb32de11300ea6a890dae1d210771b592ab939c37201ef7a1815d"
+        },
+        {
+          "path": "scripts/e2e/suzhou-cave-encounter.mjs",
+          "lines": "218-225",
+          "anchor": "function followMenus(",
+          "role": "driver",
+          "sha256": "00d8cfc981154e3d6edd84184996588de3257e8ea06eb061a25ececc36bffedb"
+        },
+        {
+          "path": "scripts/e2e/miao-dali-qilin.mjs",
+          "lines": "131-138",
+          "anchor": "export function battleStage(",
+          "role": "draws",
+          "sha256": "aa738fb44392c4e13e8aed06b05fe0792cdb3291cc4703aed2d46f112fcd2f04"
+        },
+        {
+          "path": "scripts/e2e/miao-continuous.mjs",
+          "lines": "15-22",
+          "anchor": "export function verifyShrine(",
+          "role": "comparison",
+          "sha256": "c368b4fd3a91fef9cfbbcf6223025676fa76144574739d66faa420515c189211"
+        },
+        {
+          "path": "scripts/e2e/story-action-order.mjs",
+          "lines": "37-44",
+          "anchor": "export function checkStoryOrder(",
+          "role": "comparison",
+          "sha256": "a138693a041196281778191925b426cc98b388ed55b6e084171406638f361c1b"
+        },
+        {
+          "path": "scripts/e2e/miao-split.mjs",
+          "lines": "60-61",
+          "anchor": "await publishStoryBattleSplit(",
+          "role": "split",
+          "sha256": "c84f58007ad677cdc6ddf208e59e8a4a24268cd1da8fe53728d187c559954cfc"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "45-52",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
+        }
+      ],
+      "publicCallers": [
+        "scripts/e2e/miao-bough.mjs",
+        "scripts/e2e/miao-cavern.mjs",
+        "scripts/e2e/miao-clearing.mjs",
+        "scripts/e2e/miao-dali.mjs",
+        "scripts/e2e/miao-descent.mjs",
+        "scripts/e2e/miao-farside.mjs",
+        "scripts/e2e/miao-first-flight.mjs",
+        "scripts/e2e/miao-first-gift.mjs",
+        "scripts/e2e/miao-gardens.mjs",
+        "scripts/e2e/miao-hollows.mjs",
+        "scripts/e2e/miao-home.mjs",
+        "scripts/e2e/miao-nest.mjs",
+        "scripts/e2e/miao-no-target.mjs",
+        "scripts/e2e/miao-north.mjs",
+        "scripts/e2e/miao-orchard.mjs",
+        "scripts/e2e/miao-peach-end.mjs",
+        "scripts/e2e/miao-peach-homes.mjs",
+        "scripts/e2e/miao-peach-road.mjs",
+        "scripts/e2e/miao-peach-village.mjs",
+        "scripts/e2e/miao-perch.mjs",
+        "scripts/e2e/miao-phoenix.mjs",
+        "scripts/e2e/miao-raptor.mjs",
+        "scripts/e2e/miao-road.mjs",
+        "scripts/e2e/miao-second-flight.mjs",
+        "scripts/e2e/miao-second-gift.mjs",
+        "scripts/e2e/miao-treetops.mjs",
+        "scripts/e2e/miao-twig.mjs",
+        "scripts/e2e/recompare-recording.mjs",
+        "scripts/e2e/miao-split.mjs",
+        "scripts/e2e/continuous-story-replay-both.mjs --miao",
+        "scripts/e2e/suzhou-chapter-readback.mjs",
+        "scripts/e2e/continuous-story-split.mjs"
+      ],
+      "legalInputs": [
+        "独立分片读同端前驱验证报告，支线另起，不接入主线。",
+        "主线从同端 157 还权处恢复一次。158 至 242 每端各用一个页面，中间不进行手动存读档。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "逐步核输入、落点、推挤、转身、遮挡、切场首亮和收尾。同页交接按原生节拍核脚帧，队伍等值刷新须能回溯到对应自动指令。对白核身份、文本、位置、残留和清屏，核实际画面与双声道。",
+          "离开圣姑家，过神木林，夺得风灵珠，结识阿奴。经树洞、桃花林到桃源村，解救村民。再经灵山入大理，前往火麒麟洞寻药。取得火眼麒麟角后回城，到女娲神殿外 s211 [97,62] 朝上首次还权，尚未进殿。",
+          "核喂食与扑空、两次飞鸟接送、金翅凤凰坠落、树洞折返、散雾与村民聚散。木道人战单独核战内对白、战后结局及回访。大理核街巷、商户与门禁，麒麟洞核波纹、追击、去回程曲目和取角。普通遭遇只在首个已绘制的指令菜单请求速胜，拒绝重复请求。逐战核原生结算、升级、学法和还权。"
+        ]
+      },
+      "dedupe": {
+        "result": "独立验证和同页执行复用相同操控和原始日志比较。分支各有独立前驱与终档。",
+        "against": ["e2e-contract", "e2e-121-157"]
+      },
+      "revision": {
+        "currentSha": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+            "date": "2027-01-01",
+            "action": "dual-run-working-tree",
+            "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
             "scope": "双端验证、复录和同页联跑。作者授权 Codex 自主验收。"
           }
         ]
@@ -15866,6 +16456,10 @@
       {
         "id": "e2e-121-157",
         "conclusion": "从蜀山寻人、玉佛珠报信、酒剑仙授艺到锁妖塔重逢，打断七根盘龙柱，经塔崩和月如回忆到圣姑家。接受寻药之托，看完屋外告别。回屋首次还权停在 s174 [47,14] 朝右，尚未出门。核门禁变化、山道退路、塔中谜题、宝箱、桥板、水波及各柱状态。核镜头、群像动作、播放边界及还权，床边核交谈前后、读回时的逐帧朝向与造型，另验药柜取物。"
+      },
+      {
+        "id": "e2e-158-242",
+        "conclusion": "离开圣姑家，过神木林，夺得风灵珠，结识阿奴。经树洞、桃花林到桃源村，解救村民。再经灵山入大理，前往火麒麟洞寻药。取得火眼麒麟角后回城，到女娲神殿外 s211 [97,62] 朝上首次还权，尚未进殿。核喂食与扑空、两次飞鸟接送、金翅凤凰坠落、树洞折返、散雾与村民聚散。木道人战单独核战内对白、战后结局及回访。大理核街巷、商户与门禁，麒麟洞核波纹、追击、去回程曲目和取角。普通遭遇只在首个已绘制的指令菜单请求速胜，拒绝重复请求。逐战核原生结算、升级、学法和还权。"
       }
     ],
     "beforeAfter": "Plain schema2 index with three wrong phase/engine scopes → governed JSON catalog with explicit publication/history boundaries and four field corrections across three entries; all other business fields untouched.",

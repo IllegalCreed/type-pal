@@ -33,7 +33,8 @@ function enter(route, destination, prior) {
 
 function program(v) {
   const { first, last, item, decline } = v
-  if (item) return [first, ...range(36505, 36508), ...range(first + 1, last)]
+  if (!v.remove && (item || v.money))
+    return [first, ...range(36505, 36508), ...range(first + 1, last)]
   if (decline) return [...range(first, last), 23511]
   return range(first, last)
 }
@@ -58,7 +59,7 @@ function itemPlan(spec, game) {
   return calls
 }
 
-export function detourPlan(spec, contacts, game) {
+export function detourPlan(spec, contacts, game, catalogue = battles) {
   const plan = [],
     triggers = []
   const launch = (scene, n, ip, at) =>
@@ -76,7 +77,7 @@ export function detourPlan(spec, contacts, game) {
       const {
         kind,
         row: [s, , first],
-      } = battles[n]
+      } = catalogue[n]
       assert.equal(`s${s}`, scene)
       launch(scene, n, first, continuousGrid(steps[step - count - 1].to, engine))
       const activation = { scene, owner: n, first, kind: 'fight' }
@@ -105,11 +106,11 @@ export function detourPlan(spec, contacts, game) {
       plan.push({ ...v, ips: program(v), kind: 'visit' })
     }
   }
-  assert.equal(triggers.filter(([, id]) => battles[Number(id.slice(1))]).length, contacts.length)
+  assert.equal(triggers.filter(([, id]) => catalogue[Number(id.slice(1))]).length, contacts.length)
   return { plan: plan.filter((t) => game || !t.gameOnly), triggers }
 }
 
-function flow(chain, source, t, ops) {
+function flow(chain, source, t, ops, catalogue) {
   const { scene, owner, kind, behavior = 'default', stage = 'initial' } = t
   if (kind === 'visit' || kind === 'door') {
     reforgeRun(
@@ -119,7 +120,7 @@ function flow(chain, source, t, ops) {
       `e${owner}`,
       behavior,
       stage,
-      t.decline ? { yes: false, delta: 0 } : undefined,
+      t.decline ? { yes: false, delta: 0 } : t.money ? { delta: t.money } : undefined,
     )
     return
   }
@@ -131,7 +132,7 @@ function flow(chain, source, t, ops) {
       .stages[0].body
     const [entry, ...tail] = ops.map((c) => c.occurrence.command)
     assert.equal(entry.kind, 'startBattle')
-    assert.equal(body[0].enemyTeamId, `team-${battles[owner].row[3]}`)
+    assert.equal(body[0].enemyTeamId, `team-${catalogue[owner].row[3]}`)
     assert.equal(entry.request.enemyTeamId, body[0].enemyTeamId)
     assert.deepEqual(
       tail.map((q) => q.command ?? q),
@@ -148,10 +149,30 @@ function flow(chain, source, t, ops) {
   )
 }
 
-export function detourCalls(ctx, source, battle) {
+// End is entered twice for the empty-chest notice. Compacting the IP
+// list alone would also accept a lost confirmation or a third execution.
+function emptyChest(chain, ops) {
+  const [, text, wait, end] = ops
+  assert.deepEqual(
+    ops.map((q) => q.ip),
+    [36509, 36510, 36511, 36511],
+  )
+  const confirmations = chain.filter((q) => q.phase === 'dialog-input' && q.result === 'dialog-end')
+  assert.equal(confirmations.length, 1)
+  const [done] = confirmations
+  assert.deepEqual(
+    [done.occurrence, done.ip, done.sceneVisit, done.dialogPhase, done.text],
+    [wait.occurrence, wait.ip, wait.sceneVisit, 'waiting-end-key', text.command.text],
+  )
+  assert(wait.order < done.order && done.order < end.order)
+  assert(wait.tick < end.tick && done.tick === end.tick)
+  assert.notEqual(wait.occurrence.id, end.occurrence.id)
+}
+
+export function detourCalls(ctx, source, battle, catalogue = battles) {
   const { r, recording, story } = ctx
   const game = r.engine === 'game'
-  const { plan, triggers } = detourPlan(source.spec, battle.contacts, game)
+  const { plan, triggers } = detourPlan(source.spec, battle.contacts, game, catalogue)
   const touched = recording.events.filter((q) => q.kind === 'scene-route-trigger')
   assert.deepEqual(
     touched.map((e) => [e.scene, e.owner, e.position, ...(game ? [e.ip] : [])]),
@@ -169,10 +190,11 @@ export function detourCalls(ctx, source, battle) {
     const ops = chain.filter((c) => c.phase === 'command')
     assert(ops.length)
     if (game) {
+      if (kind === 'visit' && first === 36509) emptyChest(chain, ops)
       assert.deepEqual(compact(ops.map((c) => c.ip)), t.ips, `command path L${first}`)
       for (const q of ops)
         assert.deepEqual([q.actor, q.channel, q.command], [owner, 'trigger', source.commands[q.ip]])
-    } else flow(chain, source, t, ops)
+    } else flow(chain, source, t, ops, catalogue)
     const start = ops[0].atMs
     const stop = game ? ops.at(-1).atMs : chain.find((c) => c.phase === 'run-ended').atMs
     if (kind === 'visit') {
@@ -182,14 +204,25 @@ export function detourCalls(ctx, source, battle) {
       const prompt = ops.find((q) =>
         game ? q.ip === 23518 : q.occurrence.command.kind === 'confirm',
       )
-      const grant = ops.find((q) =>
-        game ? q.command.op === 'giveItem' : q.occurrence.command.command?.kind === 'giveItem',
+      const grants = ops.filter((q) =>
+        game
+          ? q.command.op === 'giveItem' || q.command.opcode === 30
+          : ['giveItem', 'giveMoney'].includes(q.occurrence.command.command?.kind),
       )
       assert.equal(Boolean(prompt), Boolean(t.decline))
-      assert.equal(Boolean(grant), Boolean(t.item))
-      if (grant) {
+      assert.equal(grants.length, Number(Boolean(t.item || t.money)))
+      const [grant] = grants
+      if (t.money) {
+        assert.equal(
+          game ? grant.command.operands[0] : grant.occurrence.command.command.delta,
+          t.money,
+        )
+      } else if (grant) {
         const command = game ? grant.command : grant.occurrence.command.command
-        assert.deepEqual([String(command.itemId), command.count || 1], [String(t.item), 1])
+        assert.deepEqual(
+          [String(command.itemId), command.count || 1],
+          [String(t.item), t.count ?? 1],
+        )
       }
       receipts.push({
         id: t.id,

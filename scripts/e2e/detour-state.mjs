@@ -58,12 +58,12 @@ function travel(ctx, src, battle) {
   assert.deepEqual([r.searches.length, r.encounters.length, r.after], [search, fight, kit])
 }
 
-function chests(ctx, src, prior, dialogue, spans) {
+export function chests(ctx, src, prior, dialogue, spans) {
   const { save, rows, reloaded, recording } = ctx
   const opened = []
   const sounds = bindBattleSounds(recording.events)
   for (const [i, v] of src.spec.visits.entries()) {
-    if (!v.item) continue
+    if (v.remove || (!v.item && !v.money)) continue
     const { scene, owner: n, first } = v,
       id = `e${n}`
     const raw = src.scenes[scene].eventObjects.find((e) => e.id === n)
@@ -108,7 +108,7 @@ function chests(ctx, src, prior, dialogue, spans) {
     for (const q of reloaded) if (sprite(q, id)) assert.equal(pose(q), 1)
     opened.push({
       id,
-      item: v.item,
+      ...(v.money ? { money: v.money } : { item: v.item }),
       first: raised.id,
       opened: note.frame,
       repeat: next.origin,

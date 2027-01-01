@@ -5,16 +5,20 @@ import assert from 'node:assert/strict'
  * share the same luma when lit. Each sample must keep one possible palette
  * index across the entire fade, with a single common shade for each picture.
  */
-export function heldPaletteLevels(engine, colors, source, frames) {
+export function heldPaletteLevels(engine, colors, source, frames, raster = 'indexed') {
+  assert(raster === 'indexed' || (engine === 'reforge' && raster === 'rounded64'))
   assert(engine === 'game' || engine === 'reforge')
   assert.equal(colors.length, 256)
   assert.equal(source.length, 64 * 40)
   const curve = Array.from({ length: 65 }, (_, step) => {
     // Game scales RGB by step / 64. Chromium composites the Reforge black
     // curtain using a rounded 8-bit source alpha and an opaque destination.
-    const scale = engine === 'game' ? 4 * step : 256 - Math.round(255 * (1 - step / 64))
+    // An opaque canvas composited at native 1/64 precision rounds each
+    // channel before luma conversion. Pin one path for the entire window.
+    const rounded = raster === 'rounded64'
+    const scale = rounded || engine === 'game' ? 4 * step : 256 - Math.round(255 * (1 - step / 64))
     return colors.map((rgb) => {
-      const [r, g, b] = rgb.map((v) => (v * scale) >> 8)
+      const [r, g, b] = rgb.map((v) => (v * scale + (rounded ? 128 : 0)) >> 8)
       return Math.round(0.299 * r + 0.587 * g + 0.114 * b)
     })
   })

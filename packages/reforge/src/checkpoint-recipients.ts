@@ -5,6 +5,7 @@ import type {
   RuntimeStage,
 } from '@type-pal/content'
 import { record, targetDefinition } from './checkpoint-captions.js'
+import { sameRecipientCadence } from './checkpoint-recipient-cadence.js'
 import { restoreRecipientDialogue } from './checkpoint-recipient-dialogue.js'
 
 type Actor = RuntimeSceneDef['entities'][number]
@@ -13,6 +14,7 @@ interface Delivery {
   selected: string
   addresses: EntityAddress[]
   sameRoom: boolean
+  paidSide?: 'first' | 'second'
 }
 
 // An item can have a second recipient only on the failure edge of the
@@ -45,6 +47,7 @@ function guardedCall(body: readonly RuntimeCommand[], itemId: string) {
   if (!addresses.every((a) => a.scene === target.scene && a.entity === target.entity)) return
   return {
     delivery: { target, selected: select.selection.value, addresses },
+    paid: rest.length === 2 && guard.cond.cond.range === 1 && guard.else === undefined,
     miss: guard.then.slice(0, -1),
   }
 }
@@ -70,6 +73,11 @@ export function pairedRecipients(
       ? miss.slice(1)
       : miss
   if ((sameRoom && !lines.length) || !lines.every((c) => c.kind === 'dialog')) return
+  if (sameRoom && first.paid && second.paid && miss.length === 1 && clear?.kind === 'dialog')
+    return [
+      { ...a, sameRoom, paidSide: 'first' },
+      { ...b, sameRoom, paidSide: 'second' },
+    ]
   return [a, b].map((delivery) => ({ ...delivery, sameRoom }))
 }
 
@@ -163,7 +171,7 @@ function restoreDeparturePause(actor: Actor, body: RuntimeCommand[], target: Ent
 export function sameRecipient(
   prior: unknown,
   actor: Actor,
-  { selected, target, sameRoom }: Delivery,
+  { selected, target, sameRoom, paidSide }: Delivery,
 ) {
   if (actor.pages?.some((page) => page.trigger === selected)) return false
   const copy = structuredClone(actor)
@@ -175,6 +183,12 @@ export function sameRecipient(
   if (!original) return false
   if (sameRoom || stages.length !== 1) {
     if (targetDefinition(copy, true) === original) return true
+    if (
+      paidSide &&
+      sameRoom &&
+      sameRecipientCadence(original, actor, target, selected, paidSide === 'first')
+    )
+      return true
     restoreRecipientDialogue(copy, target, selected)
     return targetDefinition(copy, true) === original
   }

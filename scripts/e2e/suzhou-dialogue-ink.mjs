@@ -252,8 +252,20 @@ export function checkTyping(frames, groups, keys, commands, game, heldAfter, nex
     )
     assert(end.atMs < keys[i].atMs && keys[i].atMs <= nextNotice.atMs)
   } else if (frames.at(-1).effects.battle) {
-    assert(entered && frames.at(-1).atMs <= keys.at(-1).atMs)
-    assert.equal(i, keys.length - 1)
+    const end = frames.at(-1)
+    const field = frames.at(-2)
+    const at = keys.at(-1).atMs
+    if (field && !field.effects.battle && end.atMs >= at) {
+      // Game can replace the confirmed field dialogue with the very first
+      // battle draw. No page, portrait, cursor or unobserved draw may persist.
+      assert.equal(i, keys.length)
+      assert(field.atMs < at && field.dialogueWait === groups.at(-1).slot)
+      assert.equal(end.id, field.id + 1)
+      assert(!end.slots.length && !hasInk(end) && !end.dialogueWait)
+    } else {
+      assert(entered && end.atMs <= at)
+      assert.equal(i, keys.length - 1)
+    }
   } else assert.equal(i, keys.length)
   assert.deepEqual([...held], heldAfter)
   return firstDraws

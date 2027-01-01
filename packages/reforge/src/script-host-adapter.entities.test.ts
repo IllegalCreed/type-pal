@@ -108,7 +108,7 @@ test('scene-qualified positions, motion and pose commands reach their own entity
     { method: 'stepEntity', args: ['guard', 'down'] },
     { method: 'nudgeEntity', args: ['guard', 1, -1] },
     { method: 'animEntity', args: ['guard'] },
-    { method: 'faceEntityToParty', args: ['guide'] },
+    { method: 'faceEntityToParty', args: ['guide', false] },
     { method: 'setEntityFacing', args: ['guard', 'left'] },
     { method: 'setEntityFrame', args: ['guard', 5] },
   ])

@@ -84,7 +84,7 @@ function readNativeEncounter(game) {
   const host = game ? gs.battleState : window.__rfBattle
   const state = game ? host : host?.state
   if (!state) return observed
-  const names = ['li-xiaoyao', 'zhao-linger', 'lin-yueru']
+  const names = ['li-xiaoyao', 'zhao-linger', 'lin-yueru', 'wu-hou', 'anu', 'gai-luojiao']
   const selected = game ? state.selectingPlayerIdx : host.nextSelecting()
   const player = state.players[selected]
   const selection = game ? null : host.selection.view

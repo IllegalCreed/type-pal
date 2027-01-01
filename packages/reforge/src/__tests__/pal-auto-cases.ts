@@ -2,6 +2,7 @@ import type { RuntimeCommand } from '@type-pal/content'
 import { expect } from 'vitest'
 import oracle from '../pal-unified-steps-auto-oracle.json' with { type: 'json' }
 import { guiyinForeground, templeForeground } from './pal-auto-return.js'
+import { hash, type observe } from './pal-auto-trace.js'
 import motionTransitions from './pal-auto-transitions.json' with { type: 'json' }
 export const retiredPalaceGuideAuto = 's019/e270/auto/legacy-001'
 export const retiredYangzhouThiefAuto = 's093/e1759/auto/legacy-001'
@@ -312,10 +313,43 @@ const openingForegroundAutos = [
   ...innAmbushRetiredAutos,
   ...innDepartureRetiredAutos,
 ]
-export const openingLakeAutos = new Map<
-  string,
-  { entity: string; program: (typeof oracle.openingLake.programs)[number] }
->(
+type LakeAuto = { entity: string; program: (typeof oracle.openingLake.programs)[number] }
+
+// One oracle for the original lake and later callers using the same programs.
+// A sampled address belongs to one suite even when it shares this projection.
+export async function verifyLakeTrace(
+  key: string,
+  lake: LakeAuto,
+  seed: number,
+  trace: Awaited<ReturnType<typeof observe>>['trace'],
+) {
+  expect(trace.some((row) => row.condition !== undefined)).toBe(false)
+  const committed = trace.map(({ at, command, chance, result }) => {
+    if (!command) return [at, 'chance', chance, result]
+    if (!('target' in command)) throw new Error(`unexpected lake command ${command.kind}`)
+    expect(command.target).toEqual({ scene: key.split('/')[0], entity: lake.entity })
+    switch (command.kind) {
+      // The host logs dispatch before advancing its 100ms motion slot. Original SSS logs the committed step.
+      case 'stepEntity':
+        return [at + 100, command.kind, command.dir]
+      case 'nudgeEntity':
+        return [at, command.kind, command.dx, command.dy]
+      case 'animEntity':
+        return [at, command.kind]
+      case 'setEntityFacing':
+        return [at, command.kind, command.facing]
+      case 'setEntityFrame':
+        return [at, command.kind, command.frame]
+      default:
+        throw new Error(`unexpected lake command ${command.kind}`)
+    }
+  })
+  const scenario = oracle.openingLake.seeds.indexOf(seed)
+  expect(scenario).toBeGreaterThanOrEqual(0)
+  expect(await hash(committed)).toBe(lake.program.scenarioHashes[scenario])
+}
+
+export const openingLakeAutos = new Map<string, LakeAuto>(
   oracle.openingLake.programs.flatMap((program) =>
     program.entities.map((entity) => [`s019/${entity}/auto/default`, { entity, program }] as const),
   ),
@@ -329,6 +363,48 @@ for (const [entity, entry] of [
   const program = oracle.openingLake.programs.find((row) => row.entry === entry)
   if (!program) throw new Error(`missing SSS program ${entry}`)
   openingLakeAutos.set(`s035/${entity}/auto/default`, { entity, program })
+}
+export const miaoLakeAutos = new Map<string, LakeAuto>()
+// L35725/35799 use the same original commands and landing clocks as
+// the lake. Keep both seeds and assert the actual owner on every write.
+for (const [entry, keys] of [
+  [
+    35725,
+    [
+      's176/e2932/auto/default',
+      's176/e2934/auto/default',
+      's176/e2936/auto/default',
+      's176/e2940/auto/default',
+      's176/e2942/auto/default',
+      's186/e3138/auto/default',
+      's186/e3140/auto/default',
+      's186/e3142/auto/default',
+      's186/e3144/auto/default',
+    ],
+  ],
+  [
+    35799,
+    [
+      's176/e2933/auto/default',
+      's176/e2935/auto/default',
+      's176/e2937/auto/default',
+      's176/e2938/auto/default',
+      's176/e2939/auto/default',
+      's176/e2941/auto/default',
+      's176/e2943/auto/default',
+      's186/e3139/auto/default',
+      's186/e3141/auto/default',
+      's186/e3143/auto/default',
+    ],
+  ],
+] as const) {
+  const program = oracle.openingLake.programs.find((p) => p.entry === entry)
+  if (!program) throw new Error(`missing lake oracle ${entry}`)
+  for (const key of keys) {
+    const entity = key.split('/')[1]
+    if (!entity) throw new Error(key)
+    miaoLakeAutos.set(key, { entity, program })
+  }
 }
 export const governedAutoKeys = new Set([
   ...openingForegroundAutos,

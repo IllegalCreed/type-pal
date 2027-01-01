@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-30
+Last reviewed: 2027-01-01
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -173,12 +173,19 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 
 脚本逐步骤台账已按原顺序分卷，原验收记录和 120 交接保持不变。后续分片按[批次追加与复验](../testing/e2e/cross-stage/script-progress.md#批次追加与复验)。
 
-第八章[蜀山与锁妖塔](../testing/e2e/stages/121-157-shushan/report.md)从 120 山门终档出发，37 段主线、54 路分支及[同页联跑](evidence/E2E-CH8-1-shushan-20261230.md)均已复验。下一段从 157 圣姑家 `s174 [47,14]` 朝右接续，尚未出门寻药。
+第八章[蜀山与锁妖塔](../testing/e2e/stages/121-157-shushan/report.md)从 120 山门终档出发，37 段主线、54 路分支及[同页联跑](evidence/E2E-CH8-1-shushan-20261230.md)均已复验，作者验收通过。
 
 ### 当前执行任务
 
+第九章[苗疆寻药](../testing/e2e/stages/158-242-miao/report.md)从 157 圣姑家双端各自终档出发。85 段主线、104 条独立分支及[同页联跑](evidence/E2E-CH9-1-miao-20270101.md)已复验。242 停在女娲神殿外 `s211 [97,62]` 朝上，未进殿。按作者 2027-01-01 的要求在此暂停。第十至十二章保留草案，等待作者恢复。
+
+旧章复核尚有独立问题。009 的 s016/e221 移动在五处转折各多等一拍，026、029、031 末步显隐与时序有差异，039 放鹿末拍两端相差一个可见姿势，见[前八章依赖复核](evidence/E2E-CH9-1-miao-20270101.md#前八章依赖复核)。保留历史结论，按原盘末拍和历史存档逐段复验。
+
 | ID | 原任务入口 | 卡面状态 | 阶段 | 依赖 / 当前范围 | Owner / 下一步 |
 |---|---|---|---|---|---|
+| E2E-CH10-1 | [回魂仙梦](cards/E2E-CH10-1-dream.md) | draft | 双端分片 E2E | 第九章女娲神殿外至本章终点 | Codex / 神殿内入口与幻境、回程的事件和道具依赖 |
+| E2E-CH11-1 | [试炼窟与求雨](cards/E2E-CH11-1-trial.md) | draft | 双端分片 E2E | 第十章圣姑托付取虫后至本章终点 | Codex / 物品可达性、试炼迷宫和求雨交接 |
+| E2E-CH12-1 | [南诏与结局](cards/E2E-CH12-1-finale.md) | draft | 双端分片 E2E | 第十一章求雨后至本章终点 | Codex / 南诏到片尾的分支、事件和终止条件 |
 | E2E-TURNS-1 | [旧章节转向、退场末步和换色复验](cards/E2E-TURNS-1-early-facing.md) | draft | 双端演出复查 | 三处点名转向和九段等待复验 | Codex / 编排意图与受影响接续 |
 | E2E-PILLAR-CINEMATIC-1 | [末柱至雪崖首句](cards/E2E-PILLAR-CINEMATIC-1.md) | review | 双端分片 E2E | 同局双端逐帧、交付拦截、编辑器预览和带声分屏已复验 | Codex / 原速分屏交作者查看 |
 | PAL-ENTRY-FADE-1 | [场景淡入与前景正文](cards/PAL-ENTRY-FADE-1.md) | review | Reforge 入场编排 | 同局双端、脚本权属及编辑器初态已复验到首句 | Codex / 原速分屏交作者查看 |

@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "树洞密道入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,13 +54,15 @@
                         "evidenceId": "pal-load-scene-25084"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从宝库一侧下到密道"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞密道入口"
     },
     {
       "id": "e3011",
@@ -85,7 +87,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "树洞原路出口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -106,13 +108,15 @@
                         "evidenceId": "pal-load-scene-25088"
                       }
                     }
-                  ]
+                  ],
+                  "label": "退回神木林出口"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞原路出口"
     },
     {
       "id": "e3012",
@@ -138,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "树洞空宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -161,13 +165,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "查看空箱，未找到水灵珠"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞空宝箱"
     },
     {
       "id": "e3013",
@@ -192,7 +198,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "树洞宝库门前",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -319,6 +325,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -352,6 +362,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -375,6 +389,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -406,6 +424,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -434,6 +456,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -459,6 +485,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -481,6 +511,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -618,6 +652,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -637,6 +675,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -664,6 +706,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -686,6 +732,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -725,6 +775,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -744,6 +798,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -805,6 +863,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -861,6 +923,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -889,6 +955,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -923,13 +993,15 @@
                         "anu"
                       ]
                     }
-                  ]
+                  ],
+                  "label": "阿奴搜寻水灵珠无果，改由逍遥领队"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝库门前"
     },
     {
       "id": "e3014",
@@ -954,7 +1026,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-204"
-      }
+      },
+      "label": "半人树妖（132，101）"
     },
     {
       "id": "e3015",
@@ -980,7 +1053,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-219"
-      }
+      },
+      "label": "黑衣道众（134，99）"
     },
     {
       "id": "e3016",
@@ -1005,7 +1079,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-206"
-      }
+      },
+      "label": "尖头树妖（136，83）"
     },
     {
       "id": "e3017",
@@ -1031,7 +1106,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-218"
-      }
+      },
+      "label": "黑衣道众（138，78）"
     },
     {
       "id": "e3018",
@@ -1056,7 +1132,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "小树妖、半人树妖、尖头树妖（142，59）"
     },
     {
       "id": "e3019",
@@ -1082,7 +1159,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-220"
-      }
+      },
+      "label": "黑衣道众（125，49）"
     },
     {
       "id": "e3020",
@@ -1107,7 +1185,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-206"
-      }
+      },
+      "label": "尖头树妖（115，39）"
     },
     {
       "id": "e3021",
@@ -1132,7 +1211,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-209"
-      }
+      },
+      "label": "绿食火蟾、尖头树妖（144，34）"
     },
     {
       "id": "e3022",
@@ -1158,7 +1238,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-220"
-      }
+      },
+      "label": "黑衣道众（122，39）"
     },
     {
       "id": "e3023",
@@ -1183,7 +1264,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-211"
-      }
+      },
+      "label": "半人树妖、尖头树妖（108，25）"
     },
     {
       "id": "e3024",
@@ -1209,7 +1291,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-208"
-      }
+      },
+      "label": "尖头树妖、小树妖（97，7）"
     },
     {
       "id": "e3025",
@@ -1234,7 +1317,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-207"
-      }
+      },
+      "label": "小树妖、半人树妖、尖头树妖（64，30）"
     },
     {
       "id": "e3026",
@@ -1259,7 +1343,8 @@
           "ticks": 15
         },
         "enemyTeamId": "team-205"
-      }
+      },
+      "label": "小树妖（65，19）"
     },
     {
       "id": "e3027",
@@ -1285,7 +1370,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1314,6 +1399,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1327,7 +1416,8 @@
                             "text": "dlg.12424"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1336,7 +1426,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得炼蛊皿"
                 },
                 {
                   "id": "legacy-002",
@@ -1355,13 +1446,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（炼蛊皿）（43，-19）"
     },
     {
       "id": "e3028",
@@ -1387,7 +1480,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1416,6 +1509,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1429,7 +1526,8 @@
                             "text": "dlg.12377"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1438,7 +1536,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得驱魔香"
                 },
                 {
                   "id": "legacy-002",
@@ -1457,13 +1556,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（驱魔香）（47，-19）"
     },
     {
       "id": "e3029",
@@ -1489,7 +1590,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1518,6 +1619,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1531,7 +1636,8 @@
                             "text": "dlg.12361"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1540,7 +1646,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得灵葫仙丹"
                 },
                 {
                   "id": "legacy-002",
@@ -1559,13 +1666,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（灵葫仙丹）（88，15）"
     },
     {
       "id": "e3030",
@@ -1591,7 +1700,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1620,6 +1729,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1633,7 +1746,8 @@
                             "text": "dlg.12379"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1642,7 +1756,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得傀儡虫"
                 },
                 {
                   "id": "legacy-002",
@@ -1661,13 +1776,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（傀儡虫）（78，10）"
     },
     {
       "id": "e3031",
@@ -1693,7 +1810,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1722,6 +1839,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1735,7 +1856,8 @@
                             "text": "dlg.12378"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1744,7 +1866,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得引路蜂"
                 },
                 {
                   "id": "legacy-002",
@@ -1763,13 +1886,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（引路蜂）（125，44）"
     },
     {
       "id": "e3032",
@@ -1795,7 +1920,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1824,6 +1949,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1837,7 +1966,8 @@
                             "text": "dlg.12391"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1846,7 +1976,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得捆仙绳"
                 },
                 {
                   "id": "legacy-002",
@@ -1865,13 +1996,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（捆仙绳）（128，78）"
     },
     {
       "id": "e3033",
@@ -1897,7 +2030,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1926,6 +2059,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -1939,7 +2076,8 @@
                             "text": "dlg.12385"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -1948,7 +2086,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得无影神针"
                 },
                 {
                   "id": "legacy-002",
@@ -1967,13 +2106,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（无影神针）（127，82）"
     },
     {
       "id": "e3034",
@@ -1999,7 +2140,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2028,6 +2169,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2041,7 +2186,8 @@
                             "text": "dlg.12387"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2050,7 +2196,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得血玲珑"
                 },
                 {
                   "id": "legacy-002",
@@ -2069,13 +2216,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（血玲珑）（132，104）"
     },
     {
       "id": "e3035",
@@ -2101,7 +2250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2130,6 +2279,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2143,7 +2296,8 @@
                             "text": "dlg.12375"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2152,7 +2306,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得金蚕王"
                 },
                 {
                   "id": "legacy-002",
@@ -2171,13 +2326,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（金蚕王）（83，40）"
     },
     {
       "id": "e3036",
@@ -2203,7 +2360,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2232,6 +2389,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2245,7 +2406,8 @@
                             "text": "dlg.12271"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2254,7 +2416,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得磐龙剑"
                 },
                 {
                   "id": "legacy-002",
@@ -2273,13 +2436,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（磐龙剑）（85，40）"
     },
     {
       "id": "e3037",
@@ -2305,7 +2470,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2334,6 +2499,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2347,7 +2516,8 @@
                             "text": "dlg.12336"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2356,7 +2526,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得乾坤镜"
                 },
                 {
                   "id": "legacy-002",
@@ -2375,13 +2546,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（乾坤镜）（91，40）"
     },
     {
       "id": "e3038",
@@ -2407,7 +2580,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2436,6 +2609,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2449,7 +2626,8 @@
                             "text": "dlg.12285"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2458,7 +2636,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得紫金冠"
                 },
                 {
                   "id": "legacy-002",
@@ -2477,13 +2656,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（紫金冠）（93，40）"
     },
     {
       "id": "e3039",
@@ -2509,7 +2690,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2538,6 +2719,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2551,7 +2736,8 @@
                             "text": "dlg.12257"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2560,7 +2746,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得苗刀"
                 },
                 {
                   "id": "legacy-002",
@@ -2579,13 +2766,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（苗刀）（83，42）"
     },
     {
       "id": "e3040",
@@ -2611,7 +2800,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2640,6 +2829,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2653,7 +2846,8 @@
                             "text": "dlg.12241"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2662,7 +2856,8 @@
                       "kind": "giveMoney"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得10000文钱"
                 },
                 {
                   "id": "legacy-002",
@@ -2681,13 +2876,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（10000文钱）（83，44）"
     },
     {
       "id": "e3041",
@@ -2713,7 +2910,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2742,6 +2939,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2755,7 +2956,8 @@
                             "text": "dlg.12241"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2764,7 +2966,8 @@
                       "kind": "giveMoney"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得10000文钱"
                 },
                 {
                   "id": "legacy-002",
@@ -2783,13 +2986,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（10000文钱）（83，46）"
     },
     {
       "id": "e3042",
@@ -2815,7 +3020,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "开启宝箱",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2844,6 +3049,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "asset": "sound.pal.078",
                       "kind": "playSound"
                     },
@@ -2857,7 +3066,8 @@
                             "text": "dlg.12331"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -2866,7 +3076,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "开箱取得珍珠"
                 },
                 {
                   "id": "legacy-002",
@@ -2885,13 +3096,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再查已空的宝箱"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "树洞宝箱（珍珠）（83，48）"
     }
   ],
   "battleFieldId": 41,
@@ -2919,7 +3132,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "阿奴领路进树洞",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -2929,34 +3142,8 @@
                 "id": "initial",
                 "body": [
                   {
-                    "kind": "stopMusic"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 49,
-                      "row": 28,
-                      "height": 0
-                    }
-                  },
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "anu",
-                      "li-xiaoyao"
-                    ]
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "up"
-                  },
-                  {
-                    "kind": "setPartyFacing",
-                    "facing": "up",
-                    "member": 1
-                  },
-                  {
-                    "kind": "clearDialog"
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -2985,6 +3172,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -3024,6 +3215,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "dialog",
                     "cue": {
                       "rows": [
@@ -3046,6 +3241,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 60
                   },
                   {
                     "kind": "dialog",
@@ -3098,11 +3297,80 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 60
+                  },
+                  {
                     "kind": "playMusic",
                     "asset": "music.pal.036"
                   }
                 ],
-                "next": "after-checkpoint"
+                "next": "after-checkpoint",
+                "label": "阿奴道出借逍遥之力寻宝的打算",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "stopMusic"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 49,
+                        "row": 28,
+                        "height": 0
+                      }
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "anu",
+                        "li-xiaoyao"
+                      ]
+                    },
+                    {
+                      "kind": "setPartyFacing",
+                      "facing": "up"
+                    },
+                    {
+                      "kind": "setPartyFacing",
+                      "facing": "up",
+                      "member": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s184",
+                        "entity": "e3036"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s184",
+                        "entity": "e3040"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s184",
+                        "entity": "e3041"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "clearDialog"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "color": "black",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
+                }
               },
               {
                 "id": "after-checkpoint",
@@ -3111,7 +3379,8 @@
                     "kind": "playMusic",
                     "asset": "music.pal.036"
                   }
-                ]
+                ],
+                "label": "再入树洞时续奏洞中乐曲"
               }
             ]
           }
@@ -3122,7 +3391,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认传送出口",
+          "label": "树洞传送落点",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -3143,7 +3412,8 @@
                       "evidenceId": "pal-load-scene-25092"
                     }
                   }
-                ]
+                ],
+                "label": "移到树洞通往神木林的一端"
               }
             ]
           }

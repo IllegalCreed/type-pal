@@ -34,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：走进村西民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -55,13 +55,15 @@
                         "evidenceId": "pal-load-scene-25128"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进村西民居"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村西民居入口"
     },
     {
       "id": "e2888",
@@ -86,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：走进村中民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -107,13 +109,15 @@
                         "evidenceId": "pal-load-scene-25136"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进村中民居"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村中民居入口"
     },
     {
       "id": "e2889",
@@ -138,7 +142,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：走进丹丹家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -159,13 +163,15 @@
                         "evidenceId": "pal-load-scene-25144"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进丹丹家"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "丹丹家入口"
     },
     {
       "id": "e2890",
@@ -190,7 +196,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：走进村北民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -211,13 +217,15 @@
                         "evidenceId": "pal-load-scene-25152"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进村北民居"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村北民居入口"
     },
     {
       "id": "e2891",
@@ -242,7 +250,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：走进大婶避入的民居",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -263,13 +271,15 @@
                         "evidenceId": "pal-load-scene-25160"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走进大婶避入的民居"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "大婶避入的民居入口"
     },
     {
       "id": "e2892",
@@ -294,7 +304,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：出村回到桃花林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -315,13 +325,15 @@
                         "evidenceId": "pal-load-scene-25104"
                       }
                     }
-                  ]
+                  ],
+                  "label": "出村回到桃花林"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "桃源村回程路口"
     },
     {
       "id": "e2893",
@@ -346,7 +358,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "步行通路：出村寻找老村长",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -367,13 +379,15 @@
                         "evidenceId": "pal-load-scene-25108"
                       }
                     }
-                  ]
+                  ],
+                  "label": "出村寻找老村长"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "村长离去的林间小路"
     },
     {
       "id": "e2894",
@@ -383,7 +397,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "hidden": true
+      "hidden": true,
+      "label": "大婶避入的民居门口左侧阻挡"
     },
     {
       "id": "e2895",
@@ -393,7 +408,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "hidden": true
+      "hidden": true,
+      "label": "大婶避入的民居门口右侧阻挡"
     },
     {
       "id": "e2896",
@@ -420,7 +436,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "外人来访：大婶避开问路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -429,6 +445,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2896"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -461,6 +484,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -488,8 +515,12 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 800
+                      "ms": 800,
+                      "alignWorldCadence": true
                     },
                     {
                       "kind": "repeat",
@@ -502,7 +533,8 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 100
+                          "ms": 100,
+                          "alignWorldCadence": true
                         }
                       ]
                     },
@@ -513,7 +545,8 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 400
+                      "ms": 400,
+                      "alignWorldCadence": true
                     },
                     {
                       "facing": "up",
@@ -521,14 +554,23 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 200,
+                      "alignWorldCadence": true
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初遇：听见问路便惊叫走开，逍遥追上"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2896"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -539,7 +581,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -553,6 +596,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "kind": "setEntityState",
@@ -572,8 +619,13 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     }
-                  ]
+                  ],
+                  "label": "再靠近：大婶拒客入屋，关上家门"
                 }
               ]
             }
@@ -581,7 +633,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "被人问路后：大婶避到门边",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -589,7 +641,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "转过屋角，停在门口等人靠近",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -605,10 +657,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "kind": "moveEntity",
                       "speed": "run",
                       "to": {
@@ -620,10 +668,6 @@
                         "scene": "s175",
                         "entity": "e2896"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -649,10 +693,6 @@
                         "scene": "s175",
                         "entity": "e2896"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -699,7 +739,8 @@
             }
           }
         }
-      }
+      },
+      "label": "避客的大婶"
     },
     {
       "id": "e2897",
@@ -725,7 +766,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "先靠近妇人：妇人催丹丹回家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -734,6 +775,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2897"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -758,7 +806,8 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 800
+                      "ms": 800,
+                      "alignWorldCadence": true
                     },
                     {
                       "cue": {
@@ -770,12 +819,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -787,7 +841,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妇人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -806,6 +861,9 @@
                         "scene": "s175",
                         "entity": "e2898"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
@@ -845,7 +903,16 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 600
+                      "ms": 600,
+                      "alignWorldCadence": true
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2898"
+                      }
                     },
                     {
                       "kind": "setEntityState",
@@ -888,7 +955,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "丹丹问来人是谁，妇人唤孩子进屋，门口随即封住"
                 }
               ]
             }
@@ -896,7 +964,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "外人靠近：妇人先进屋",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -904,7 +972,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "妇人走进屋内，离开门前",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -946,7 +1014,8 @@
             }
           }
         }
-      }
+      },
+      "label": "喊丹丹回屋的妇人"
     },
     {
       "id": "e2898",
@@ -973,7 +1042,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "先靠近丹丹：妇人催丹丹回家",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -982,6 +1051,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2898"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -1006,7 +1082,8 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 800
+                      "ms": 800,
+                      "alignWorldCadence": true
                     },
                     {
                       "cue": {
@@ -1018,12 +1095,17 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.小孩"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1035,7 +1117,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妇人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -1054,6 +1137,9 @@
                         "scene": "s175",
                         "entity": "e2898"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "wait",
@@ -1093,7 +1179,16 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 600
+                      "ms": 600,
+                      "alignWorldCadence": true
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2898"
+                      }
                     },
                     {
                       "kind": "setEntityState",
@@ -1136,7 +1231,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "丹丹问来人是谁，妇人唤孩子进屋，门口随即封住"
                 }
               ]
             }
@@ -1144,7 +1240,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "妇人呼唤后：丹丹回屋",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1152,7 +1248,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "丹丹跟着钻进屋里",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1172,14 +1268,6 @@
                       "ms": 100
                     },
                     {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s175",
-                        "entity": "e2898"
-                      }
-                    },
-                    {
                       "kind": "finishStep",
                       "next": {
                         "kind": "complete"
@@ -1194,7 +1282,8 @@
             }
           }
         }
-      }
+      },
+      "label": "门前的丹丹"
     },
     {
       "id": "e2899",
@@ -1221,7 +1310,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "外人靠近：村人惊逃",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1231,6 +1320,13 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2899"
+                      }
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s175",
@@ -1238,18 +1334,6 @@
                       },
                       "selection": {
                         "kind": "disabled"
-                      }
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s175",
-                        "entity": "e2899"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
                       }
                     },
                     {
@@ -1267,10 +1351,27 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2899"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "legacy-001"
+                      }
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200,
+                      "alignWorldCadence": true
                     }
-                  ]
+                  ],
+                  "label": "村人惊叫一声，转身逃开"
                 }
               ]
             }
@@ -1278,7 +1379,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "受惊后：村人躲回屋里",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -1286,7 +1387,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "转过门前小路，回屋关门",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -1300,10 +1401,6 @@
                         "scene": "s175",
                         "entity": "e2899"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -1369,7 +1466,8 @@
             }
           }
         }
-      }
+      },
+      "label": "惊叫逃回屋的村人"
     },
     {
       "id": "e2900",
@@ -1379,7 +1477,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "hidden": true
+      "hidden": true,
+      "label": "丹丹家门口左侧阻挡"
     },
     {
       "id": "e2901",
@@ -1389,7 +1488,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "hidden": true
+      "hidden": true,
+      "label": "丹丹家门口右侧阻挡"
     },
     {
       "id": "e2902",
@@ -1399,7 +1499,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "hidden": true
+      "hidden": true,
+      "label": "村西民居门口左侧阻挡"
     },
     {
       "id": "e2903",
@@ -1409,7 +1510,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "hidden": true
+      "hidden": true,
+      "label": "村西民居门口右侧阻挡"
     },
     {
       "id": "e2904",
@@ -1419,7 +1521,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "collide": true
+      "collide": true,
+      "label": "村中民居门口左侧阻挡"
     },
     {
       "id": "e2905",
@@ -1429,7 +1532,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "collide": true
+      "collide": true,
+      "label": "村中民居门口右侧阻挡"
     },
     {
       "id": "e2906",
@@ -1439,7 +1543,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "collide": true
+      "collide": true,
+      "label": "村北民居门口左侧阻挡"
     },
     {
       "id": "e2907",
@@ -1449,7 +1554,8 @@
         "height": 0
       },
       "sprite": "sprite-523",
-      "collide": true
+      "collide": true,
+      "label": "村北民居门口右侧阻挡"
     },
     {
       "id": "e2908",
@@ -1476,7 +1582,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "追查村长下落：阿桃向来客求助",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1485,6 +1591,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2908"
+                      }
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {
@@ -1498,6 +1611,10 @@
                           "range": 2
                         }
                       }
+                    },
+                    {
+                      "kind": "clearDialog",
+                      "settleParty": true
                     },
                     {
                       "kind": "wait",
@@ -1534,6 +1651,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1553,6 +1674,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1578,6 +1703,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1623,6 +1752,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1712,8 +1845,12 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 2400
+                      "ms": 2400,
+                      "alignWorldCadence": true
                     },
                     {
                       "facing": "right",
@@ -1790,6 +1927,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1811,6 +1952,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1872,6 +2017,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1898,6 +2047,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1940,6 +2093,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -1959,6 +2116,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -1986,6 +2147,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2023,6 +2188,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2071,6 +2240,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -2111,6 +2284,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2163,6 +2340,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2209,6 +2390,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2228,6 +2413,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2269,6 +2458,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -2291,6 +2484,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2322,6 +2519,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2346,6 +2547,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 60
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -2367,6 +2572,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2426,6 +2635,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 60
                     },
                     {
                       "cue": {
@@ -2562,11 +2775,19 @@
                       }
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初遇：村人聚拢讲述原委，阿桃指出去路"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2908"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -2593,11 +2814,19 @@
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "再问：请救父亲，不要为难宋公子"
                 },
                 {
                   "id": "legacy-003",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2908"
+                      }
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -2620,13 +2849,15 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "复问：阿桃相信宋公子是受人所迫"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "阿桃（村口求助）"
     },
     {
       "id": "e2909",
@@ -2654,7 +2885,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "阿桃求助后：妇人甲担心两人安危",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2663,6 +2894,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2909"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2676,16 +2914,25 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妇人甲"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初问：怀疑两人敌不过妖道"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2909"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2699,11 +2946,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妇人甲"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再问：提醒妖道会施法，劝二人别去"
                 }
               ]
             }
@@ -2711,7 +2960,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿桃接待来客：妇人甲赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2719,7 +2968,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到阿桃旁边，转身朝左",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -2745,10 +2994,6 @@
                         "scene": "s175",
                         "entity": "e2909"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "frame": 0,
@@ -2777,7 +3022,8 @@
             }
           }
         }
-      }
+      },
+      "label": "担心妖法的妇人甲"
     },
     {
       "id": "e2910",
@@ -2804,7 +3050,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "阿桃求助后：妇人乙谈宋贺文",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2813,6 +3059,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2910"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2826,11 +3079,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.妇人乙"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "说宋贺文从前看着不像坏人"
                 }
               ]
             }
@@ -2838,7 +3093,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿桃接待来客：妇人乙赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2846,7 +3101,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "从屋前绕到众人身边",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -2860,10 +3115,6 @@
                         "scene": "s175",
                         "entity": "e2910"
                       }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
                     },
                     {
                       "kind": "moveEntity",
@@ -2897,7 +3148,8 @@
             }
           }
         }
-      }
+      },
+      "label": "替宋贺文说话的妇人乙"
     },
     {
       "id": "e2911",
@@ -2925,7 +3177,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "阿桃求助后：村人感叹无力救人",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2934,6 +3186,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2911"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -2947,11 +3206,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "叹息众人眼看村长被抓走"
                 }
               ]
             }
@@ -2959,7 +3220,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿桃接待来客：目击村人赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -2967,7 +3228,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "走到人群旁，转身朝下",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -3012,10 +3273,6 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
                       "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
@@ -3042,7 +3299,8 @@
             }
           }
         }
-      }
+      },
+      "label": "目睹村长被抓的村人"
     },
     {
       "id": "e2912",
@@ -3069,7 +3327,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "阿桃求助后：村民提及祖训",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3078,6 +3336,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2912"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -3094,16 +3359,25 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初问：说起不该轻信外人的祖训"
                 },
                 {
                   "id": "legacy-002",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2912"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -3114,11 +3388,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村民"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "再问：感叹这是报应"
                 }
               ]
             }
@@ -3126,7 +3402,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿桃接待来客：提起祖训的村民赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3134,7 +3410,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "赶到人群中听阿桃说话",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -3168,7 +3444,8 @@
             }
           }
         }
-      }
+      },
+      "label": "不信外人的村民"
     },
     {
       "id": "e2913",
@@ -3196,7 +3473,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "阿桃求助后：村人感慨人心",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3205,6 +3482,13 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2913"
+                      }
+                    },
                     {
                       "cue": {
                         "rows": [
@@ -3215,11 +3499,13 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.村人"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "感叹知人知面难知心"
                 }
               ]
             }
@@ -3227,7 +3513,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "阿桃接待来客：感叹人心的村人赶来",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3235,8 +3521,12 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "从一旁走到众人身边",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "moveEntity",
                       "speed": "slow",
@@ -3269,7 +3559,8 @@
             }
           }
         }
-      }
+      },
+      "label": "感慨人心的村人"
     },
     {
       "id": "e2914",
@@ -3294,7 +3585,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "搜查藏物：蟠果",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3317,7 +3608,8 @@
                             "text": "dlg.12488"
                           }
                         ],
-                        "slot": "narration"
+                        "slot": "narration",
+                        "autoAdvance": 1400
                       },
                       "kind": "dialog"
                     },
@@ -3333,18 +3625,20 @@
                         "entity": "e2914"
                       }
                     }
-                  ]
+                  ],
+                  "label": "取走蟠果，清空藏物点"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "暗藏的蟠果"
     }
   ],
   "entries": {
     "pal-entry-5c5306e4": {
-      "label": "原版落点 (148, 59, 0)",
+      "label": "从桃花林抵达有人居住的桃源村",
       "pos": {
         "col": 148,
         "row": 59,
@@ -3352,7 +3646,7 @@
       }
     },
     "pal-entry-f3ba39e0": {
-      "label": "原版落点 (109, 92, 0)",
+      "label": "从木道人来路折返村中",
       "pos": {
         "col": 109,
         "row": 92,
@@ -3360,7 +3654,7 @@
       }
     },
     "pal-entry-b9037d60": {
-      "label": "原版落点 (108, 46, 0)",
+      "label": "从村中民居走回村中",
       "pos": {
         "col": 108,
         "row": 46,
@@ -3368,7 +3662,7 @@
       }
     },
     "pal-entry-8e3fea1d": {
-      "label": "原版落点 (132, 64, 0)",
+      "label": "从丹丹家走回村中",
       "pos": {
         "col": 132,
         "row": 64,
@@ -3376,7 +3670,7 @@
       }
     },
     "pal-entry-e1cb806c": {
-      "label": "原版落点 (92, 42, 0)",
+      "label": "从村北民居走回村中",
       "pos": {
         "col": 92,
         "row": 42,
@@ -3384,7 +3678,7 @@
       }
     },
     "pal-entry-bc52bb61": {
-      "label": "原版落点 (132, 46, 0)",
+      "label": "从大婶避入的民居走回村中",
       "pos": {
         "col": 132,
         "row": 46,
@@ -3397,7 +3691,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "桃源村尚在：入村",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -3405,12 +3699,86 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "asset": "music.pal.056",
-                    "kind": "playMusic"
-                  }
-                ]
+                "body": [],
+                "label": "奏起桃源村的乐曲",
+                "entry": {
+                  "reveal": {
+                    "kind": "fade",
+                    "color": "black",
+                    "outMs": 600,
+                    "inMs": 600
+                  },
+                  "prepare": [
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2894"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2895"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2900"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2901"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2904"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2905"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2906"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s175",
+                        "entity": "e2907"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "asset": "music.pal.056",
+                      "kind": "playMusic"
+                    }
+                  ]
+                }
               }
             ]
           }

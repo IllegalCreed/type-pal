@@ -475,6 +475,118 @@ const shushanBindings = new Map([
   ],
 ])
 
+// A terminal lookup changed. The 081 cut still uses the shared recording.
+const miaoSplit = (lines) => [
+  'scripts/e2e/continuous-story-split.mjs',
+  lines,
+  'ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77',
+]
+const miaoExit = miaoSplit('45')
+const miaoCut = miaoSplit('354-361')
+const miaoAmbience = [
+  'scripts/e2e/yangzhou-ambient.mjs',
+  '26-33',
+  'f0dd634a8d6a6944e2108a80dc715b76af746b2b83febc5fb369440973d51f9e',
+]
+const miaoBindings = new Map([
+  [
+    'game-script-corrections',
+    {
+      date: '2027-01-01',
+      scope:
+        '鬼阴坛告别的断言和入口不变。同文件中桃花林阿奴退场改为一次进场完成，回访及恢复后不再揭场。保留原验证及版本。',
+      callers: [
+        [
+          'packages/reforge/src/pal-story-corrections.test.ts',
+          '5-5',
+          '14a4dbf1afb375b088132d0b2c24ce7c6a71ce2a66056631cb1765e809dc9acd',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-038',
+    {
+      date: '2027-01-01',
+      scope: '复核菜园人物巡路的来源判别与末步。保留原实录和判定。',
+      callers: [
+        [
+          'scripts/e2e/baihe-background.mjs',
+          '393-400',
+          '4a0b3d6987315fc9d2d3433dd4f1b3ee3bed605104eaa9cdffc39d8370aa0541',
+        ],
+      ],
+    },
+  ],
+  [
+    'e2e-042-052',
+    {
+      date: '2027-01-01',
+      scope: '核对分屏终点改从章节登记读取后，第三章仍在白河村还权。保留原实录和判定。',
+      callers: [miaoExit],
+    },
+  ],
+  [
+    'e2e-053-065',
+    {
+      date: '2027-01-01',
+      scope:
+        '复核鬼阴山场景动画的帧序和分屏终点。新增的两种动画精灵只在大理出现，第四章仍在扬州城外还权。保留原实录和判定。',
+      callers: [
+        [
+          'scripts/e2e/guiyin-hike-cast.mjs',
+          '133-140',
+          'd9f02d4a9f8663bf6358682a9a0916de340c7eaca1fd4e9328fabc230b7de8d6',
+        ],
+        miaoExit,
+      ],
+    },
+  ],
+  [
+    'e2e-066-081',
+    {
+      date: '2027-01-01',
+      scope: '核对扬州环境声调用者、081 切分位置与原录制边界。保留原实录和判定。',
+      callers: [miaoAmbience, miaoCut],
+    },
+  ],
+  [
+    'e2e-082-096',
+    {
+      date: '2027-01-01',
+      scope: '核对山道环境声调用者及共用录像中 081 后的起点。保留原实录和判定。',
+      callers: [miaoAmbience, miaoCut],
+    },
+  ],
+  [
+    'e2e-097-120',
+    {
+      date: '2027-01-01',
+      scope: '核对分屏终点改从章节登记读取后，第七章仍在蜀山山门还权。保留原实录和判定。',
+      callers: [miaoExit],
+    },
+  ],
+  [
+    'e2e-121-157',
+    {
+      date: '2027-01-01',
+      scope: '核对分屏终点改从章节登记读取后，第八章仍在圣姑家还权。保留原实录和判定。',
+      callers: [miaoExit],
+    },
+  ],
+])
+
+export function loadMiaoSourceBindings(base, readBase, readCurrent) {
+  return loadVillageBindings(
+    base,
+    readBase,
+    readCurrent,
+    miaoBindings,
+    'docs/tasks/evidence/E2E-CH9-1-miao-20270101.md',
+    'miao-chapter-source-rebinding',
+  )
+}
+
 export function loadShushanSourceBindings(base, readBase, readCurrent) {
   return loadVillageBindings(
     base,

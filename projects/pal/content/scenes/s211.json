@@ -61,7 +61,8 @@
             }
           }
         }
-      }
+      },
+      "label": "神殿外回城通道"
     },
     {
       "id": "e3581",
@@ -113,7 +114,8 @@
             }
           }
         }
-      }
+      },
+      "label": "女娲神殿入口"
     },
     {
       "id": "e3582",
@@ -207,7 +209,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "神殿守卫（左）：保持朝右站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -215,7 +217,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝右站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -230,10 +232,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -243,7 +241,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -253,7 +251,8 @@
             }
           }
         }
-      }
+      },
+      "label": "神殿守卫（左）"
     },
     {
       "id": "e3583",
@@ -344,7 +343,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "神殿守卫（右）：保持朝左站立",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -352,7 +351,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "保持朝左站立",
                   "body": [
                     {
                       "kind": "loop",
@@ -367,10 +366,6 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "frame": 0,
                           "kind": "setEntityFrame",
                           "target": {
@@ -380,7 +375,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         }
                       ]
                     }
@@ -390,7 +385,8 @@
             }
           }
         }
-      }
+      },
+      "label": "神殿守卫（右）"
     },
     {
       "id": "e3584",
@@ -569,7 +565,7 @@
         },
         "auto": {
           "default": {
-            "label": "默认自动行为",
+            "label": "神殿外巡卫：在神殿门前往返巡守",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -577,7 +573,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "在神殿门前往返巡守",
                   "body": [
                     {
                       "kind": "loop",
@@ -598,7 +594,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
                           "facing": "down",
@@ -607,10 +603,6 @@
                             "scene": "s211",
                             "entity": "e3584"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "frame": 0,
@@ -622,7 +614,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 360
+                          "ms": 500
                         },
                         {
                           "kind": "moveEntity",
@@ -639,7 +631,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 140
+                          "ms": 200
                         },
                         {
                           "facing": "down",
@@ -648,10 +640,6 @@
                             "scene": "s211",
                             "entity": "e3584"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
                         },
                         {
                           "frame": 0,
@@ -663,7 +651,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 360
+                          "ms": 500
                         }
                       ]
                     }
@@ -673,7 +661,8 @@
             }
           }
         }
-      }
+      },
+      "label": "神殿外巡卫"
     }
   ],
   "entries": {
@@ -686,7 +675,7 @@
       }
     },
     "pal-entry-dde5ea06": {
-      "label": "原版落点 (97, 62, 0)",
+      "label": "走到女娲神殿外",
       "pos": {
         "col": 97,
         "row": 62,
@@ -699,7 +688,7 @@
       "initial": "default",
       "variants": {
         "default": {
-          "label": "默认进场行为",
+          "label": "抵达神殿外：奏起大理乐曲",
           "order": 0,
           "flow": {
             "kind": "stages",
@@ -712,7 +701,8 @@
                     "asset": "music.pal.055",
                     "kind": "playMusic"
                   }
-                ]
+                ],
+                "label": "奏起大理乐曲"
               }
             ]
           }

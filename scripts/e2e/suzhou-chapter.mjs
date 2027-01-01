@@ -13,6 +13,7 @@ import { runBaihePrescription } from './baihe-prescription.mjs'
 import { runBaiheRecovery } from './baihe-recovery.mjs'
 import { runRedKing } from './baihe-red-king.mjs'
 import { runReturn } from './baihe-return.mjs'
+import { RETURN_END } from './baihe-return-route.mjs'
 import { runTomb } from './baihe-tomb.mjs'
 import { capitalDrivers, capitalEntry, capitalPlan, summitGoal } from './capital-chapter.mjs'
 import { readableMs, readCaptureWorld } from './capture-local.mjs'
@@ -23,6 +24,7 @@ import { assertInputLedger } from './input-ledger.mjs'
 import { runAbbot } from './jade-abbot.mjs'
 import { runCourtyard } from './jade-courtyard.mjs'
 import { runJadeGate } from './jade-gate.mjs'
+import { miaoDrivers, miaoEntry, miaoGoal, miaoPlan } from './miao-chapter.mjs'
 import { bedsideGoal, shushanDrivers, shushanEntry, shushanPlan } from './shushan-chapter.mjs'
 import { runSuzhouAlarm } from './suzhou-alarm.mjs'
 import { runSuzhouArena } from './suzhou-arena.mjs'
@@ -31,6 +33,7 @@ import { runSuzhouEncounter } from './suzhou-encounter.mjs'
 import { readSuzhouStart } from './suzhou-encounter-route.mjs'
 import { runSuzhouFox } from './suzhou-fox.mjs'
 import { runSuzhouGate } from './suzhou-gate.mjs'
+import { GATE_END } from './suzhou-gate-route.mjs'
 import { runSuzhouGuardian } from './suzhou-guardian.mjs'
 import { observeRouteRelease } from './suzhou-input-turn.mjs'
 import { runSuzhouJinyuan } from './suzhou-jinyuan.mjs'
@@ -84,34 +87,99 @@ export function baihePlan(last = BAIHE_TERMINAL) {
   )
   return plan
 }
-export function requestedChapter({ suzhou, baihe, guiyin, yangzhou, capital, shushan, from }) {
-  assert(
-    [suzhou, baihe, guiyin, yangzhou, capital, shushan].filter(Boolean).length <= 1,
-    'choose one chapter',
-  )
-  if (shushan) return 8
-  if (capital) return 7
-  if (yangzhou) return 5
-  if (guiyin) return 4
-  return baihe ? 3 : suzhou || from ? 2 : 1
-}
+// One registration drives the CLI, prefix validation, dispatch, terminal
+// and final image check. Chapters 5 and 6 deliberately share one native run.
+const journeys = [
+  {
+    chapter: 2,
+    option: 'suzhou',
+    first: '025',
+    route: suzhouPlan,
+    drivers: handlers,
+    readStart: readSuzhouStart,
+    goal: { fragment: '036', end: GATE_END },
+  },
+  {
+    chapter: 3,
+    option: 'baihe',
+    first: '037',
+    route: baihePlan,
+    drivers: baihe,
+    readStart: readBaiheStart,
+    goal: { fragment: BAIHE_TERMINAL, end: RETURN_END },
+  },
+  {
+    chapter: 4,
+    option: 'guiyin',
+    first: guiyinEntry.fragment,
+    route: guiyinPlan,
+    drivers: guiyinDrivers,
+    readStart: guiyinEntry.readStart,
+    goal: guiyinGoal,
+  },
+  {
+    chapter: 5,
+    option: 'yangzhou',
+    first: yangzhouEntry.fragment,
+    route: yangzhouPlan,
+    drivers: yangzhouDrivers,
+    readStart: yangzhouEntry.readStart,
+    goal: capitalGoal,
+  },
+  {
+    chapter: 7,
+    option: 'capital',
+    first: capitalEntry.fragment,
+    route: capitalPlan,
+    drivers: capitalDrivers,
+    readStart: capitalEntry.readStart,
+    goal: summitGoal,
+  },
+  {
+    chapter: 8,
+    option: 'shushan',
+    first: shushanEntry.fragment,
+    route: shushanPlan,
+    drivers: shushanDrivers,
+    readStart: shushanEntry.readStart,
+    goal: bedsideGoal,
+  },
+  {
+    chapter: 9,
+    option: 'miao',
+    first: miaoEntry.fragment,
+    route: miaoPlan,
+    drivers: miaoDrivers,
+    readStart: miaoEntry.readStart,
+    goal: miaoGoal,
+  },
+]
 
+function journey(chapter) {
+  const selected = journeys.find((q) => q.chapter === chapter)
+  assert(selected, `unknown chapter ${chapter}`)
+  return selected
+}
+export const checkpointOptions = Object.fromEntries(
+  journeys.filter((q) => q.chapter > 2).map((q) => [q.option, { type: 'boolean' }]),
+)
+export function checkpointArgs(chapter) {
+  return chapter <= 2 ? [] : [`--${journey(chapter).option}`]
+}
+export function requestedChapter(values) {
+  const selected = journeys.filter((q) => values[q.option])
+  assert(selected.length <= 1, 'choose one chapter')
+  return selected[0]?.chapter ?? (values.from ? 2 : 1)
+}
 export function wholeChapter(chapter, terminal) {
-  if (chapter === 8) return terminal === bedsideGoal.fragment
-  if (chapter === 7) return terminal === summitGoal.fragment
-  const goal = [undefined, '024', '036', BAIHE_TERMINAL, guiyinGoal.fragment, capitalGoal.fragment][
-    chapter
-  ]
-  return typeof goal === 'string' && goal === terminal
+  if (chapter === 1) return terminal === '024'
+  return journeys.some((q) => q.chapter === chapter && q.goal.fragment === terminal)
 }
-
 export function dockPlan(chapter) {
-  if (chapter === 8) return shushanPlan
-  if (chapter === 7) return capitalPlan
-  if (chapter === 5) return yangzhouPlan
-  if (chapter === 4) return guiyinPlan
-  assert(chapter === 2 || chapter === 3)
-  return chapter === 3 ? baihePlan : suzhouPlan
+  return journey(chapter).route
+}
+export function dockEnd(chapter) {
+  return journey(chapter).goal.end
 }
 export function suzhouPlan(last = '036', first = '025') {
   const keys = [...handlers.keys()]
@@ -202,18 +270,9 @@ async function resume(page, previous, recording, until) {
 }
 
 function chapterDrivers(plan) {
-  const [route, drivers, readStart] =
-    plan[0] === shushanEntry.fragment
-      ? [shushanPlan, shushanDrivers, shushanEntry.readStart]
-      : plan[0] === capitalEntry.fragment
-        ? [capitalPlan, capitalDrivers, capitalEntry.readStart]
-        : plan[0] === yangzhouEntry.fragment
-          ? [yangzhouPlan, yangzhouDrivers, yangzhouEntry.readStart]
-          : plan[0] === guiyinEntry.fragment
-            ? [guiyinPlan, guiyinDrivers, guiyinEntry.readStart]
-            : plan[0] === '037'
-              ? [baihePlan, baihe, readBaiheStart]
-              : [suzhouPlan, handlers, readSuzhouStart]
+  const selected = journeys.find((q) => q.first === plan[0])
+  assert(selected, 'unregistered chapter start')
+  const { route, drivers, readStart } = selected
   assert.deepEqual(plan, route(plan.at(-1)))
   return { drivers, readStart }
 }

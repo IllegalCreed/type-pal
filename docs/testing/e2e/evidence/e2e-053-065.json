@@ -173,10 +173,10 @@
     },
     {
       "path": "scripts/e2e/guiyin-hike-cast.mjs",
-      "lines": "128-135",
+      "lines": "133-140",
       "anchor": "export function trailCast",
       "role": "draws",
-      "sha256": "9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202"
+      "sha256": "d9f02d4a9f8663bf6358682a9a0916de340c7eaca1fd4e9328fabc230b7de8d6"
     },
     {
       "path": "scripts/e2e/guiyin-guide-cast.mjs",
@@ -194,10 +194,10 @@
     },
     {
       "path": "scripts/e2e/continuous-story-split.mjs",
-      "lines": "49-60",
+      "lines": "45",
       "anchor": "const finalControl =",
       "role": "split",
-      "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
+      "sha256": "ad923f9f42071b67f7c694b2a5547cb6f545dac7728e8009d45e99b87ccb2a77"
     }
   ],
   "publicCallers": [
@@ -375,6 +375,29 @@
           "anchor": "const finalControl =",
           "role": "split",
           "sha256": "06edf316c4c1cbc9a0feffaa7eb452a56a1dfcd167211392aa63695e37c92754"
+        }
+      ]
+    },
+    {
+      "action": "miao-chapter-source-rebinding",
+      "base": "ceb8975bb5916a04b6288dd44a2da7ec48e0478a",
+      "date": "2027-01-01",
+      "evidence": "docs/tasks/evidence/E2E-CH9-1-miao-20270101.md",
+      "scope": "复核鬼阴山场景动画的帧序和分屏终点。新增的两种动画精灵只在大理出现，第四章仍在扬州城外还权。保留原实录和判定。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/guiyin-hike-cast.mjs",
+          "lines": "128-135",
+          "anchor": "export function trailCast",
+          "role": "draws",
+          "sha256": "9072c68c0a7fffedf7f704b6e48ad19693f61989aab8945c01e8208cea632202"
+        },
+        {
+          "path": "scripts/e2e/continuous-story-split.mjs",
+          "lines": "49-60",
+          "anchor": "const finalControl =",
+          "role": "split",
+          "sha256": "6df0fea2197f245a14cc59621cd27906f1757e622901645f3855ff591dc2e2c2"
         }
       ]
     }

@@ -94,7 +94,7 @@ import {
   type MotionSource,
   motionActorKey,
 } from './entity-motion.js'
-import { areEntityPositionsNear, interactionRank } from './entity-proximity.js'
+import { areEntityPositionsNear, interactionRank, scriptFacingToward } from './entity-proximity.js'
 import {
   consumeScheduledMoveRest,
   facingToward,
@@ -244,7 +244,7 @@ import { loadGlyphs } from './text/glyph.js'
 import { renderSpans } from './text/text-render.js'
 import type { UseExecutionRequest } from './use-menu-state.js'
 import { playVideo as playVideoOverlay } from './video-player.js'
-import { WorldCamera } from './world-camera.js'
+import { inFormationRange, WorldCamera } from './world-camera.js'
 import {
   type AutoOneShotAck,
   type AutoStepAck,
@@ -254,6 +254,7 @@ import {
   type EntityMoveSource,
   ForegroundPoseCadence,
   type MotionAuthority,
+  type PartyMoveSlot,
   WorldMotionRuntime,
 } from './world-motion-runtime.js'
 import { chaseWaitMs, WORLD_STEP_MS as STEP_MS } from './world-motion-timing.js'
@@ -1231,6 +1232,10 @@ async function bootWorld(
     stepBeat?: { now: number; elapsedMs: number }
     poseBeat?: { now: number; elapsedMs: number }
   }
+  // A timer and a foreground contact may become ready together. The trigger
+  // gets its first uninterrupted turn before its previous routine may write.
+  // Identity matters: its replacement is eligible immediately.
+  const yieldingToTrigger = new Set<AutoActivation>()
   const autoWakeGate = new ScriptWakeGate()
   const touchBeatGate = new ScriptWakeGate()
   const autoActivations = new Map<string, AutoActivation>()
@@ -1283,6 +1288,7 @@ async function bootWorld(
     if (autoActivations.get(ownerId) !== activation)
       throw asyncIntentAbortError(`auto 实体 ${ownerId} activation 已被替换`)
     if (motion.worldTick < activation.firstWorldTick) return false
+    if (yieldingToTrigger.has(activation) && !boundary?.committed) return false
     if (sourceExitFadeOwner !== undefined || battleOwnsScene()) return false
     const entity = activeScene.scene.entities.find((candidate) => candidate.id === ownerId)
     if (!entity) throw asyncIntentAbortError(`auto 实体 ${ownerId} 已离场`)
@@ -2434,7 +2440,12 @@ async function bootWorld(
       }
     },
     cameraPan: async (dx, dy, steps, signal, startImmediately) => {
-      await cameraSession.pan(dx, dy, steps, signal, startImmediately)
+      // A relative pan owns a field gesture at each offset, including
+      // its immediate first offset after a walk. A timeline drives its
+      // own cues through the separate camera step below.
+      const onStep =
+        signal === scriptAbort?.signal ? () => advanceStationaryHostileFrames('pan') : undefined
+      await cameraSession.pan(dx, dy, steps, signal, startImmediately, onStep)
       if (steps > 0) await frames.waitForWorldPaint(signal)
     },
     cameraSnap: (to) => cameraSession.snap(to),
@@ -2705,8 +2716,17 @@ async function bootWorld(
       }
       // A confirmed script box may survive off-scene setup. Keep its actual pixels
       // on the outgoing scene until the curtain covers them, including plain transfers.
+      // A final scripted stride may commit a transfer before it submits a draw.
+      // Freeze the last presented surface before destination IO can expose the endpoint.
+      const departingWalk =
+        signal &&
+        signal === scriptAbort?.signal &&
+        transition?.kind === 'source' &&
+        transition.outMs > 0 &&
+        hasUnpaintedWalk(signal) &&
+        canPaintUncoveredWorld()
       const sourceFrame =
-        preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame
+        preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame || departingWalk
           ? ctx.getImageData(0, 0, canvas.width, canvas.height)
           : signal && transition?.kind === 'source'
             ? teleportArrivals.get(signal)?.source
@@ -2808,7 +2828,12 @@ async function bootWorld(
             world,
             first !== 'playMusic' && first !== 'stopMusic',
             restoreActions,
-            followState,
+            // Source transfers place the formation before turning the leader.
+            // An in-place switch already owns the complete outgoing trail.
+            followState ??
+              (transition?.kind === 'source' && spawn.facing !== undefined
+                ? { trail: seedFormationTrail(prepared.spawn.pos, inheritedFacing), frozen: [] }
+                : undefined),
             sourceLanding?.stride ?? battleStride ?? (displaced ? stepFrame : undefined),
           )
           // Retain the final stair stride until the destination has painted.
@@ -3033,11 +3058,13 @@ async function bootWorld(
       const e = activeScene.scene.entities.find((x) => x.id === id)
       if (e) e.facing = fc
     },
-    faceEntityToParty: (id) => {
+    faceEntityToParty: (id, interactiveSelf) => {
       motion.clearScriptGaitHandoffs(id)
       const e = activeScene.scene.entities.find((entity) => entity.id === id)
-      if (e && (e.pos.col !== player.pos.col || e.pos.row !== player.pos.row))
-        e.facing = interactionFacingToward(e.pos, player.pos)
+      if (!e || (e.pos.col === player.pos.col && e.pos.row === player.pos.row)) return
+      const trigger = interactiveSelf ? e.pages?.[0]?.trigger : undefined
+      const search = trigger?.on === 'interact' ? { facing, range: trigger.range } : undefined
+      e.facing = scriptFacingToward(e.pos, player.pos, search)
     },
     setEntityFrame: (id, frame) => {
       motion.clearScriptGaitHandoffs(id)
@@ -3390,7 +3417,7 @@ async function bootWorld(
       const d = pixelDeltaToGridDelta(dx, dy)
       e.pos = { ...e.pos, col: e.pos.col + d.dcol, row: e.pos.row + d.drow }
     },
-    moveParty: (to, speed, signal) => {
+    moveParty: (to, speed, signal, walkStart) => {
       try {
         assertRunnerActive(signal, '队伍走位所属 runner 已取消')
       } catch (error) {
@@ -3398,7 +3425,18 @@ async function bootWorld(
       }
       dismountParty() // 走位即下筏(原版 ride 是 op-scoped,挂载不跨走位;零持久态)
       takeByScript('party')
-      return motion.schedulePartyMove(to, speed, signal)
+      const pending = motion.schedulePartyMove(to, speed, signal)
+      // A rejoined follower first appears in formation on the first stride.
+      // At corners only the same runner's still unpainted landing may be reused.
+      if (
+        signal &&
+        signal === scriptAbort?.signal &&
+        motion.partyMove &&
+        ((walkStart === 'regroup' && world.party.length > 1) ||
+          (walkStart === 'corner' && hasUnpaintedWalk(signal)))
+      )
+        advancePartyStep(motion.partyMove, true)
+      return pending
     },
     nudgeParty: (dx, dy, layer, nextFacing) => {
       takeByScript('party')
@@ -3876,6 +3914,7 @@ async function bootWorld(
     command: RuntimeLeafCommand,
     commit: Readonly<{ resetFrameTarget?: { scene: string; entity: string } }> | undefined,
     signal: AbortSignal,
+    afterPartyWalk = false,
   ): void => {
     if (
       'target' in command &&
@@ -3959,7 +3998,18 @@ async function bootWorld(
             command.selection.kind === 'inherit' &&
             owner === undefined &&
             (entity.id === runnerTriggerOwnerId || inlineTriggerOwners.has(entity.id))
-          restartAutoRunner(entity, motion.worldTick + Number(afterEarlierSlot || returningSpeaker))
+          // On a walking beat the resident slots have already had their turn
+          // before the foreground resumes and changes a resident's program.
+          const afterWalk =
+            afterPartyWalk &&
+            command.kind === 'selectEntityBehavior' &&
+            command.selection.kind === 'use' &&
+            signal === scriptAbort?.signal &&
+            hasUnpaintedWalk(signal)
+          restartAutoRunner(
+            entity,
+            motion.worldTick + Number(afterEarlierSlot || returningSpeaker || afterWalk),
+          )
         }
       }
     }
@@ -4085,12 +4135,22 @@ async function bootWorld(
     uncovered: canPaintUncoveredWorld(),
   })
 
+  // Whole world waits and scripted walks animate distant monsters. Keep
+  // this permission separate from pursuit, contact and input authority.
+  let fieldWait: { signal: AbortSignal; beats: number } | undefined
   const executeProjectScriptEffect = async (
     command: BaseRuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
     signal: AbortSignal,
     commitControl?: ScriptEffectCommitControl,
   ): Promise<void> => {
+    if (command.kind === 'wait' && command.alignWorldCadence) {
+      assertRunnerActive(signal, '对齐世界拍所属 runner 已取消')
+      if (context.timing !== 'interactive') throw new Error('只有前景脚本可对齐世界拍')
+      // Align the scene's movement accumulator once to this authored wait. The gameplay
+      // clock and automatic wait deadlines keep their existing origins.
+      motion.resetCadence()
+    }
     if (context.timing === 'interactive' && signal === scriptAbort?.signal) {
       if (
         command.kind === 'takeEntity' &&
@@ -4168,13 +4228,6 @@ async function bootWorld(
           command.kind !== 'setEntityTriggerActivation'))
     )
       delete auto.poseBeat
-    if (command.kind === 'wait' && command.alignWorldCadence) {
-      assertRunnerActive(signal, '对齐世界拍所属 runner 已取消')
-      if (context.timing !== 'interactive') throw new Error('只有前景脚本可对齐世界拍')
-      // Align the scene's movement accumulator once to this authored wait. The gameplay
-      // clock and automatic wait deadlines keep their existing origins.
-      motion.resetCadence()
-    }
     if (command.kind === 'wait' && context.timing === 'auto') {
       try {
         // A single beat immediately after a step starts at the committed world
@@ -4182,10 +4235,14 @@ async function bootWorld(
         const wholeBeats = command.ms >= STEP_MS && command.ms % STEP_MS === 0
         const carry = wholeBeats ? auto?.poseBeat?.elapsedMs : undefined
         if (auto) delete auto.poseBeat
+        // While an actor directs the party toward it, both motions share
+        // the field beat. Its last automatic step must commit before the
+        // party arrival continuation can take control of the actor.
+        const pairedMove = motion.partyMove && auto?.entityId === runnerTriggerOwnerId
         const elapsedMs =
           command.ms !== STEP_MS
             ? 0
-            : context.pollWorldPosition
+            : context.pollWorldPosition || pairedMove
               ? motion.elapsedWorldBeatMs
               : stepBeat?.now === frames.now
                 ? stepBeat.elapsedMs
@@ -4258,7 +4315,9 @@ async function bootWorld(
     const nudgeAfterLanding =
       command.kind === 'nudgeParty' &&
       (touchLandingSceneSession !== undefined ||
-        scriptedPartyLandingNeedsPaint ||
+        // One authored timeline instant shares its first paint across tracks.
+        // Waiting here alone would show the carrier a frame ahead of the rider.
+        (scriptedPartyLandingNeedsPaint && !context.timelinePartyStep) ||
         (firstNativeTouchNudge && !firstNativeTouchNudge.presented && canPaintUncoveredWorld()))
     // Present the completed walk before the script starts its distinct movement.
     if (nudgeAfterLanding) await frames.waitForWorldPaint(signal)
@@ -4294,6 +4353,7 @@ async function bootWorld(
         return (
           !scriptConfirmModal.active &&
           !touchOwnsAutoSafePoint() &&
+          !yieldingToTrigger.has(activation) &&
           entityLifecycleGates(target, { hasAuto: true }).autoAllowed &&
           entityLifecycleGates(owner, { hasAuto: true }).autoAllowed &&
           authority.get(activation.entityId)?.kind !== 'script' &&
@@ -4404,6 +4464,15 @@ async function bootWorld(
       await cameraSession.pan(command.dx, command.dy, 1, signal, true)
       return
     }
+    // The field sees the departure cell. The initial boarding cue already
+    // shares the preceding step, and simultaneous offsets share a single beat.
+    if (
+      context.timelinePartyStep === 'beat' &&
+      command.kind === 'nudgeParty' &&
+      signal === scriptAbort?.signal &&
+      !signal.aborted
+    )
+      advanceStationaryHostileFrames('timeline')
     const before = player.pos
     await executeScriptHostEffect(
       context.timing === 'auto' ? autoHost : scriptHost,
@@ -4460,10 +4529,33 @@ async function bootWorld(
       },
       executeEffect: (command, context, signal, commitControl) => {
         if (isLifecycleRuntimeCommand(command)) return
-        return executeProjectScriptEffect(command, context, signal, commitControl)
+        const pending = executeProjectScriptEffect(command, context, signal, commitControl)
+        if (
+          command.kind !== 'wait' ||
+          // A single presentation beat immediately following a clear or pan
+          // holds the redraw. It does not grant the field an update.
+          (context.afterRedraw && command.ms === STEP_MS) ||
+          command.ms < STEP_MS ||
+          command.ms % STEP_MS !== 0 ||
+          context.timing !== 'interactive' ||
+          signal !== scriptAbort?.signal
+        )
+          return pending
+        const held = { signal, beats: command.ms / STEP_MS }
+        fieldWait = held
+        return pending
+          .then(() => {
+            // A late pose shortens its successor. Its authored final beat
+            // can expire between two world ticks. Settle it before the next
+            // command, never on cancellation or by stepping the field again.
+            if (fieldWait === held && held.beats === 1) advanceStationaryHostileFrames('deadline')
+          })
+          .finally(() => {
+            if (fieldWait === held) fieldWait = undefined
+          })
       },
-      worldChanged: (command, _context, commit, signal) =>
-        refreshRuntimeProjection(command, commit, signal),
+      worldChanged: (command, context, commit, signal) =>
+        refreshRuntimeProjection(command, commit, signal, context.afterPartyWalk),
       flowCompleted: (owner) => {
         const sceneId = owner.kind === 'entity-behavior' ? owner.target.scene : owner.scene
         if (sceneId !== activeScene.scene.id) return
@@ -4680,7 +4772,10 @@ async function bootWorld(
       const step = computeFollowerPos(
         { party: player.pos, trail, walking, frozenOffset: followerFrozen },
         member,
-        (col, row) => !isBlocked({ col, row, height: 0 }),
+        (col, row) => {
+          const proposed = { col, row, height: 0 }
+          return inFormationRange(proposed, activeScene.map) && !isBlocked(proposed)
+        },
       )
       // Entry and dismount initially leave only the leader's tile in the trail.
       followerPos[member] = step
@@ -4746,6 +4841,42 @@ async function bootWorld(
           hasBody && meta?.source === 'auto' && !entity.hostile && !authority.has(entity.id),
       }
     })
+  }
+
+  function hasUnpaintedWalk(signal: AbortSignal): boolean {
+    return (
+      scriptedPartyLandingNeedsPaint &&
+      lastScriptedFoot?.signal === signal &&
+      lastScriptedFoot.pos === player.pos
+    )
+  }
+
+  function advancePartyStep(mv: PartyMoveSlot, continuing: boolean): void {
+    const from = { ...player.pos }
+    const departingFacing = facing
+    const result = partyWalkTick(from, mv.to, mv.speed)
+    player.pos = result.pos
+    facing = result.facing
+    const moved = from.col !== result.pos.col || from.row !== result.pos.row
+    if (moved) {
+      stepFrame = (stepFrame + 1) % 4
+      authoredPartyFacing = null
+      clearArrivalPose()
+      worldPresentation.clearPartyPoses()
+      pushTrail(trail, player.pos, result.facing, departingFacing)
+      // The final step still lays out every follower before the idle frame is drawn.
+      walking = true
+      deriveFollowers()
+    }
+    if (result.done) {
+      const settled = settleWalkAnimation({ walking, stepFrame })
+      walking = settled.walking
+      stepFrame = settled.stepFrame
+      scriptedPartyLandingNeedsPaint = moved
+      if (continuing) motion.completePartyMove(mv)
+      else motionContinuations.push(() => motion.completePartyMove(mv))
+    }
+    updateCamera()
   }
 
   /** D15-1:同一 100ms snapshot 统一规划 entity / hostile / player，再原子提交。 */
@@ -4896,34 +5027,10 @@ async function bootWorld(
 
     // Authored party movement remains a bypass, but linearizes before the dynamic snapshot and now
     // records trail exactly once at the actual position write instead of once per render frame.
-    const partyMove = motion.partyMove
-    if (partyMove) {
-      const mv = partyMove
-      const from = { ...player.pos }
-      const departingFacing = facing
-      const result = partyWalkTick(from, mv.to, mv.speed)
-      player.pos = result.pos
-      facing = result.facing
-      const moved = from.col !== result.pos.col || from.row !== result.pos.row
-      if (moved) {
-        stepFrame = (stepFrame + 1) % 4
-        authoredPartyFacing = null
-        clearArrivalPose()
-        worldPresentation.clearPartyPoses()
-        pushTrail(trail, player.pos, result.facing, departingFacing)
-        // The final step still lays out every follower before the idle frame is drawn.
-        walking = true
-        deriveFollowers()
-      }
-      if (result.done) {
-        const settled = settleWalkAnimation({ walking, stepFrame })
-        walking = settled.walking
-        stepFrame = settled.stepFrame
-        scriptedPartyLandingNeedsPaint = moved
-        motionContinuations.push(() => motion.completePartyMove(mv))
-      }
-      updateCamera()
-    }
+    // A walk starts on its releasing command. Only the following
+    // strides resume the field clock. Adjacent walks share their corner.
+    const scriptedWalk = walking && Boolean(motion.partyMove)
+    if (motion.partyMove) advancePartyStep(motion.partyMove, false)
 
     // ! 设计裁决(2026-07-03 用户):NPC 走位**不与对话系统耦合**。原版"对话等按键期
     // GameUpdate 停 → NPC 冻结"(开场李大娘读对话时停步回头)是旧引擎阻塞怪癖,clean
@@ -5313,6 +5420,21 @@ async function bootWorld(
                 meta.slot?.kind === 'move' && meta.slot.slowCadence && meta.slot.speed === 'slow'
               const automatic = autoMotionSlots.get(meta.entity.id)
               const pendingActivation = autoActivations.get(meta.entity.id)
+              // A self-directed automatic walk owns this landing beat just
+              // like stepEntity. Credit only the live activation that arrived.
+              // A no-op destination never reaches this commit path.
+              if (
+                pendingActivation &&
+                meta.source === 'auto' &&
+                meta.slot?.activationOwnerId === meta.entity.id &&
+                meta.slot.activationEpoch === pendingActivation.epoch &&
+                motion.elapsedWorldBeatMs > 0
+              ) {
+                pendingActivation.stepBeat = {
+                  now: frames.now,
+                  elapsedMs: motion.elapsedWorldBeatMs,
+                }
+              }
               const automaticOwner = automatic?.activationOwnerId
                 ? activeScene.scene.entities.find(
                     (entity) => entity.id === automatic.activationOwnerId,
@@ -5464,7 +5586,7 @@ async function bootWorld(
         for (const { meta } of entityOutcomes)
           if (meta.slot?.kind === 'step' || meta.slot?.kind === 'chase') meta.slot.commitAttempt?.()
         for (const { meta } of entityOutcomes) if (meta.hostile) hostileReady.delete(meta.entity.id)
-        advanceStationaryHostileFrames()
+        advanceStationaryHostileFrames(scriptedWalk ? 'walk' : 'world')
         settleEntityGaitsForTick()
       },
       runTouch: () => {
@@ -5739,14 +5861,31 @@ async function bootWorld(
   // A live chase advances the actor's gesture even outside its radius or blocked by terrain
   // (PAL_MonsterChasePlayer calls PAL_NPCWalkOneStep with speed zero). Accepted strides have
   // already advanced this world's tick. A foreground pose, action or motion retains its owner.
-  function advanceStationaryHostileFrames(): void {
-    if (!hostileMotionGateOpen()) return
+  function advanceStationaryHostileFrames(
+    source: 'walk' | 'world' | 'deadline' | 'pan' | 'timeline',
+  ): void {
+    const exploring = hostileMotionGateOpen()
+    const authored = source === 'deadline' || source === 'pan' || source === 'timeline'
+    if (exploring && authored) return
+    if (!exploring) {
+      if (!runner || dialogBox.visible || !canPaintUncoveredWorld()) return
+      if (source === 'world' || source === 'deadline') {
+        if (
+          !fieldWait ||
+          fieldWait.signal.aborted ||
+          fieldWait.signal !== scriptAbort?.signal ||
+          fieldWait.beats <= 0
+        )
+          return
+        fieldWait.beats--
+      }
+    }
     for (const entity of eligibleHostiles()) {
       const id = entity.id
       const owner = motion.gaitOwner(id)
       if (
         !entity.hostile?.chase ||
-        motion.lastMovedWorldTick(id) === motion.worldTick ||
+        (!authored && motion.lastMovedWorldTick(id) === motion.worldTick) ||
         (owner && owner.source !== 'hostile') ||
         scriptMotionSlots.has(id) ||
         autoMotionSlots.has(id) ||
@@ -5763,6 +5902,33 @@ async function bootWorld(
           (spriteCache.get(project.assetResolver, sprite.asset)?.frames.length ?? 0) < 2)
       )
         continue
+      if (!exploring) {
+        const chase = entity.hostile.chase
+        // Cadence-driven pursuers use their gait as a path scheduler. A
+        // foreground animation must never consume a future movement slot.
+        if (chase.cadence) continue
+        const distance = gridDist(player.pos, entity.pos)
+        const multiplier = world.hostileAwareness?.remainingMs
+          ? world.hostileAwareness.rangeMultiplier
+          : 1
+        if (distance < chase.range * multiplier) {
+          // Only a grounded actor pinned at its cell centre by a wall
+          // can turn in place without changing the reserved pursuit path.
+          const { col, row, height } = entity.pos
+          if (
+            distance <= 1 ||
+            chase.floating ||
+            chase.speed >= 8 ||
+            !Number.isInteger(col) ||
+            !Number.isInteger(row)
+          )
+            continue
+          const facing = facingToward(entity.pos, player.pos)
+          const { dcol, drow } = WALK_STEP[facing]
+          if (!isBlockedAt(activeScene.map, { col: col + dcol, row: row + drow, height })) continue
+          entity.facing = facing
+        }
+      }
       markEntityGait(id, 'hostile', owner?.epoch ?? motion.nextCommandEpoch())
     }
   }
@@ -6232,8 +6398,11 @@ async function bootWorld(
               self: { scene: canonical.id, entity: source.entityId },
             })
           }
-          case 'trigger':
+          case 'trigger': {
+            const previous = autoActivations.get(source.entityId)
+            if (previous) yieldingToTrigger.add(previous)
             return runtime.runEntityBehavior(canonical, source.entityId, 'trigger', { signal })
+          }
         }
       }
       const replacement = source.kind === 'trigger' ? source.replacement : undefined
@@ -7666,7 +7835,22 @@ async function bootWorld(
     },
   }
   const framePorts: RuntimeFramePorts = {
-    afterScriptWork: (action) => scriptWork.whenIdle(action),
+    async afterScriptWork(action) {
+      let complete = false
+      while (!complete) {
+        await scriptWork.whenIdle(() => {
+          if (yieldingToTrigger.size) {
+            // Recheck surviving routines within this same frame. Any work
+            // they resume must settle before the actual frame operation.
+            yieldingToTrigger.clear()
+            autoWakeGate.notify()
+          } else {
+            complete = true
+            action()
+          }
+        })
+      }
+    },
     settleMotionContinuations: () => {
       for (const resume of motionContinuations.splice(0)) resume()
       if (motion.worldTicksThisFrame) touchBeatGate.notify()

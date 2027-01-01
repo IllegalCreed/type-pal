@@ -17,6 +17,8 @@ import { watchTrail } from './guiyin-hike.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { readLongEvidenceArtifact, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { miaoGoal, miaoPlan } from './miao-chapter.mjs'
+import { verifyShrine, verifyShrineSave } from './miao-continuous.mjs'
 import { restoreTempleSave, verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { bedsideGoal, shushanPlan } from './shushan-chapter.mjs'
@@ -32,6 +34,20 @@ import { watchRoad } from './yangzhou-capital.mjs'
 import { capitalGoal, verifyCapitalRoad, yangzhouPlan } from './yangzhou-chapter.mjs'
 
 function endpoint(chapter) {
+  if (chapter === 9) {
+    const { fragment, end, freshStep, freshFacing, maps } = miaoGoal
+    return {
+      name: 'shrine',
+      terminal: fragment,
+      previous: miaoPlan().at(-2),
+      end,
+      step: freshStep,
+      freshFacing,
+      map: maps[end.scene],
+      config: 'miao',
+      observation: (engine) => watchCapital(engine, miaoGoal),
+    }
+  }
   if (chapter === 8) {
     const { fragment, end, freshStep, freshFacing, maps } = bedsideGoal
     return {
@@ -129,6 +145,10 @@ export async function restoreSuzhouEndpoint({
   const game = engine === 'game'
   const bytes = Buffer.from(JSON.stringify(save))
   const { name, terminal, end, step, freshFacing, map, config, observation } = endpoint(chapter)
+  if (chapter === 9) {
+    verifyShrine(story, game)
+    verifyShrineSave(JSON.parse(original), save, game)
+  }
   if (chapter === 8) {
     verifyBedside(story, game)
     verifyBedsideSave(JSON.parse(original), save, game)
@@ -196,7 +216,11 @@ export async function restoreSuzhouEndpoint({
       assert.deepEqual(verifyTempleRestore(engine, fresh, restored), report.restore)
       assert.equal((await snapshot()).facing, freshFacing)
       report.trace = await writeLongEvidenceArtifact(out, `${terminal}-readback.json`, fresh)
-      if (chapter === 8) {
+      if (chapter === 9) {
+        verifyShrine(fresh, game, true)
+        assert(ready(await snapshot()))
+        report.shrine = { ...end, controlReturned: true }
+      } else if (chapter === 8) {
         verifyBedside(fresh, game, true)
         assert(ready(await snapshot()))
         report.bedside = { ...end, controlReturned: true }

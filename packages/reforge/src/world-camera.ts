@@ -1,4 +1,4 @@
-import { type GridPos, gridToPixel } from '@type-pal/content'
+import { type GridPos, gridToPixel, type ProjectMap } from '@type-pal/content'
 import { FRAME_MS_EXPLORE } from '@type-pal/shared'
 import type { SceneViewBounds } from './active-scene.js'
 import { asyncIntentAbortError } from './async-intent.js'
@@ -12,6 +12,7 @@ interface Pan {
   steps: number
   done: number
   elapsedMs: number
+  onStep?: () => void
   resolve(): void
 }
 
@@ -20,6 +21,16 @@ const VIEW_W = 320
 const VIEW_H = 200
 const PARTY_OX = 160
 const PARTY_OY = 112
+
+/** Test a proposed formation offset before snapping it to a collision cell.
+ * An axis shorter than a viewport has no scrolling margin. Use the
+ * full map, independent of room cropping and scripted camera displacement.
+ * Terrain and occupancy are still checked on both axes by the caller.
+ */
+export function inFormationRange(pos: GridPos, map: Pick<ProjectMap, 'width' | 'height'>): boolean {
+  const { x, y } = gridToPixel(pos)
+  return (map.width * 32 < VIEW_W || x >= PARTY_OX) && (map.height * 16 < VIEW_H || y >= PARTY_OY)
+}
 
 /** Owns camera motion only. Read live player/bounds at each update, never capture a scene. */
 export class WorldCamera {
@@ -61,6 +72,7 @@ export class WorldCamera {
     frames: number,
     signal: AbortSignal,
     startImmediately?: true,
+    onStep?: () => void,
   ): Promise<void> {
     return scriptWorkWait<void>(signal, (resolve, reject) => {
       if (signal.aborted) throw asyncIntentAbortError('相机移动所属 runner 已取消')
@@ -73,6 +85,7 @@ export class WorldCamera {
         steps: frames,
         done: 0,
         elapsedMs: 0,
+        ...(onStep && { onStep }),
         resolve: (): void => {
           if (settled) return
           settled = true
@@ -123,6 +136,7 @@ export class WorldCamera {
     this.displacement.x = fx.fromX + fx.dx * fx.done
     this.displacement.y = fx.fromY + fx.dy * fx.done
     this.update()
+    fx.onStep?.()
     if (fx.done >= fx.steps) {
       this.panFx = null
       fx.resolve()

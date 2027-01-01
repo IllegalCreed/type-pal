@@ -41,13 +41,17 @@ export function bossContract(team) {
 }
 
 export function bossVictoryObserver(engine, team) {
-  return (
-    '(' +
-    installBoss +
-    ')(' +
-    JSON.stringify({ ...bossContract(team), game: engine === 'game' }) +
-    ')'
+  return observeScriptedBoss(engine, bossContract(team))
+}
+
+// Keep the same first-menu, resume and one-shot checks for other
+// single-enemy encounters without battle dialogue or a death script.
+export function observeScriptedBoss(engine, spec) {
+  assert(
+    Number.isSafeInteger(spec.entry) && (spec.hook === null ? spec.entry === 0 : spec.entry > 0),
   )
+  assert([null, 'turnStart', 'ready'].includes(spec.hook))
+  return `(${installBoss})(${JSON.stringify({ ...spec, game: engine === 'game' })})`
 }
 function installBoss(spec) {
   const { game, team, field, id, owner, scene, entry, hook } = spec
@@ -130,9 +134,11 @@ function installBoss(spec) {
       def.id === foe.def.id &&
       !foe.rewardCounted &&
       !def.onDefeated?.length &&
-      Object.keys(hooks).join(',') === hook &&
-      (foe.hookCursors[hook] ?? hooks[hook].initial) ===
-        (hook === 'turnStart' ? `state-L_${entry + 2}` : 'initial')
+      (hook === null
+        ? Object.keys(hooks).length === 0
+        : Object.keys(hooks).join(',') === hook &&
+          (foe.hookCursors[hook] ?? hooks[hook].initial) ===
+            (hook === 'turnStart' ? `state-L_${entry + 2}` : 'initial'))
     )
   }
   globalThis.__innVictory = Object.freeze({
@@ -199,7 +205,7 @@ function readBoss(game) {
 }
 export const winGeneral = (ctx) => winBoss(ctx, bossContract(26))
 export const winRedKing = (ctx) => winBoss(ctx, bossContract(27))
-async function winBoss({ page, engine, press, until, health }, spec) {
+export async function winBoss({ page, engine, press, until, health }, spec) {
   const game = engine === 'game'
   const read = () => page.evaluate(readBoss, game)
   const first = await until(read, (v) => v.opened, 'scripted boss first native menu', 30000)

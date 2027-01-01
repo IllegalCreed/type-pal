@@ -14,13 +14,13 @@ import type {
   Locale,
   RuntimeSceneDef,
   SceneDef,
+  TriggerActivation,
 } from '@type-pal/content'
 import { gridToPixel, pixelDeltaToGridDelta, resolveDialogueRowText } from '@type-pal/content'
 import {
   areEntityPositionsNear,
   deriveStepCycle,
   executeScriptHostEffect,
-  interactionFacingToward,
   type ProjectScriptHostOptions,
   type RuntimeLeafCommand,
   type RuntimeScriptRunner,
@@ -30,6 +30,7 @@ import {
   type ScriptHost,
   ScriptProjectRuntime,
   sameGrid,
+  scriptFacingToward,
 } from '@type-pal/reforge'
 import {
   advanceEntityStep,
@@ -117,6 +118,7 @@ export class Playback {
   loadingScene: string | null = null
   error: string | null = null
   private activeScene: SceneDef
+  private triggerFor?: (id: string) => TriggerActivation | undefined
   private sceneRevision = 0
   private sceneCommitPaused = false
   private sceneGate: (() => void) | null = null
@@ -124,7 +126,7 @@ export class Playback {
   private readonly sceneOverlays = new Map<string, Map<string, EntityOverlay>>()
   private readonly actorSprites = new Map<string, string>()
   private readonly leaderSpriteId?: string
-  private partyLeader?: string
+  private party: readonly string[] = []
   private readonly initialScene: SceneDef
   private readonly initialView: PlaybackView
   readonly initialPlayer?: PreviewPlayerStart
@@ -377,6 +379,11 @@ export class Playback {
     for (const actor of Object.values(options.actorsById)) {
       this.actorSprites.set(actor.id, actor.spriteId)
     }
+    const party = this.initialState?.party ?? []
+    for (const id of party) {
+      if (!this.actorSprites.has(id)) throw new Error(`预览队伍引用了不存在的角色 ${id}`)
+    }
+    this.party = party
     let landingStep = initialWalkStep(
       this.initialPlayer,
       options.touchLanding,
@@ -386,6 +393,11 @@ export class Playback {
     const pending: { onEnter: RuntimeSceneDef | null } = { onEnter: null }
     let enteringScene: string | null = null
     this.sceneOverlays.set(this.activeScene.id, this.view.entity)
+    // 初始预览保留作者页。转向时按本次播放现场解析当前页和触发覆盖。
+    this.triggerFor = (id) => {
+      const scene = runtimeSceneView(resolveScene(this.activeScene.id), scratch.script)
+      return scene.entities.find((e) => e.id === id)?.pages?.[0]?.trigger
+    }
     this.switchScene = async (sceneId, spawn, signal, transition) => {
       const assertCurrent = (): void => {
         ac.signal.throwIfAborted()
@@ -723,6 +735,7 @@ export class Playback {
     this.abort?.abort()
     this.abort = null
     this.switchScene = null
+    this.triggerFor = undefined
     this.sceneCommitPaused = false
     this.sceneGate?.()
     this.sceneGate = null
@@ -731,7 +744,7 @@ export class Playback {
     this.activeScene = this.initialScene
     this.sceneOverlays.clear()
     this.actorSprites.clear()
-    this.partyLeader = undefined
+    this.party = []
     this.sceneRevision++
     this.stepRequested = false
     this.commandInFlight = false
@@ -756,8 +769,12 @@ export class Playback {
     this.onUi?.()
   }
 
+  get movingParty(): boolean {
+    return this.motion.movingParty
+  }
+
   /** 帧间隔按毫秒计。返回推进前是否有活动中的计时或位移。 */
-  tick(dt: number): boolean {
+  tick(dt: number, clock: 'elapsed' | 'canvas' = 'elapsed'): boolean {
     const d = dt * this.speed
     const autoDialogue = this.mode === 'running' && this.view.dialog !== null
     const active =
@@ -773,6 +790,7 @@ export class Playback {
         this.view.player,
         (id) => this.entityPos(id),
         (id) => this.overlayFor(id),
+        clock === 'canvas' && this.speed <= 1,
       )
     // 淡幕
     if (this.fadeJob) {
@@ -933,7 +951,7 @@ export class Playback {
     },
     setActorSprite: async (actorId, spriteId) => {
       this.actorSprites.set(actorId, spriteId)
-      if (!this.partyLeader || this.partyLeader === actorId) this.view.player.spriteId = spriteId
+      if (!this.party[0] || this.party[0] === actorId) this.view.player.spriteId = spriteId
       this.log(`🎭 ${actorId} 换精灵 ${spriteId}`)
     },
     setActorAppearance: async (actorId, patch) => {
@@ -947,11 +965,13 @@ export class Playback {
     setEntityFacing: (id, fc) => {
       this.overlayFor(id).facing = fc
     },
-    faceEntityToParty: (id) => {
+    faceEntityToParty: (id, interactiveSelf) => {
       const from = this.entityPos(id)
-      const to = this.view.player.pos
-      if (from && (from.col !== to.col || from.row !== to.row))
-        this.overlayFor(id).facing = interactionFacingToward(from, to)
+      const { pos: to, facing } = this.view.player
+      if (!from || (from.col === to.col && from.row === to.row)) return
+      const trigger = interactiveSelf ? this.triggerFor?.(id) : undefined
+      const search = trigger?.on === 'interact' ? { facing, range: trigger.range } : undefined
+      this.overlayFor(id).facing = scriptFacingToward(from, to, search)
     },
     setEntityFrame: (id, frame) => {
       this.overlayFor(id).frame = frame
@@ -975,9 +995,10 @@ export class Playback {
     takeEntity: (id) => this.log(`🔒 接管 ${id}`),
     setParty: async (members) => {
       const leader = members[0]
-      if (leader && leader !== this.partyLeader) {
+      const previous = this.party[0]
+      this.party = members
+      if (leader && leader !== previous) {
         const sprite = this.actorSprites.get(leader)
-        this.partyLeader = leader
         // A preset can pose the default canvas sprite without naming it.
         const visible = this.view.player.spriteId ?? this.leaderSpriteId
         if (sprite && visible !== sprite) {
@@ -1026,7 +1047,10 @@ export class Playback {
       const d = pixelDeltaToGridDelta(dx, dy)
       overlay.pos = { col: base.col + d.dcol, row: base.row + d.drow, height: base.height }
     },
-    moveParty: (to, speed) => this.motion.move({ kind: 'party' }, to, speed),
+    moveParty: (to, speed, _signal, walkStart) => {
+      const immediate = walkStart === 'corner' || (walkStart === 'regroup' && this.party.length > 1)
+      return this.motion.walkParty(this.view.player, to, speed, immediate)
+    },
     nudgeParty: (dx, dy, layer, facing) => {
       // A stationary nudge can change depth alone. Zero restores the ordinary preview.
       if (layer === 0) delete this.view.partyLayer
@@ -1071,7 +1095,7 @@ export class Playback {
       hasItem: () => false,
       ownsItem: () => false,
       money: () => 0,
-      inParty: () => false,
+      inParty: (actorId) => this.party.includes(actorId),
       allFullHp: () => true,
       itemEquipped: () => false,
       entityInScene: (id) => this.activeScene.entities.some((entity) => entity.id === id),

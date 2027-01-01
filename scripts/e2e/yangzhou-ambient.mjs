@@ -4,8 +4,20 @@ import { readLongEvidenceArtifact } from './long-evidence.mjs'
 export const eavesOwners = { s085: 'e1623', s087: 'e1645', s086: 'e1634' }
 export const mountainOwners = { s102: 1881, s101: 1848, s103: 1907, s104: 1928 }
 
+export const forestOwners = {
+  s176: 'e2930',
+  s179: 'e2956',
+  s185: 'e3110',
+  s186: 'e3137',
+  s192: 'e3305',
+}
+
 function owner(scene) {
-  return eavesOwners[scene] ?? (mountainOwners[scene] && `e${mountainOwners[scene]}`)
+  return (
+    forestOwners[scene] ??
+    eavesOwners[scene] ??
+    (mountainOwners[scene] && `e${mountainOwners[scene]}`)
+  )
 }
 
 // Run IDs span same-page handoffs, whereas sceneVisit restarts with each
@@ -45,7 +57,15 @@ export function ambientTasks(story, previous) {
         activityId: q.activityId,
       })
       assert.equal(q.occurrence.timing, 'auto')
-      assert.deepEqual(q.occurrence.self, { scene: q.scene, entity })
+      // A shared sound script with self:none must still have a live entity caller.
+      if (forestOwners[q.scene]) {
+        assert.deepEqual(q.occurrence.path.slice(0, 3), [
+          'ambient',
+          0,
+          'call:environment-sound-varied',
+        ])
+        assert.equal(q.occurrence.self, null)
+      } else assert.deepEqual(q.occurrence.self, { scene: q.scene, entity })
     },
   }
 }

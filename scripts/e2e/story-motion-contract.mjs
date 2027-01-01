@@ -23,6 +23,17 @@ export function authoredMotionStep(from, command) {
   const dx = 16 * (to[0] - to[1]) - 16 * (from[0] - from[1])
   const dy = 8 * (to[0] + to[1]) - 8 * (from[0] + from[1])
   const facing = dy < 0 ? (dx < 0 ? 'left' : 'up') : dx < 0 ? 'down' : 'right'
+  if (command.kind === 'moveParty') {
+    const stride = (n, cap) => Math.sign(n) * Math.min(Math.abs(n), cap)
+    const x = stride(dx, 16 * speed),
+      y = stride(dy, 8 * speed)
+    const arrived = x === dx && y === dy
+    return {
+      to: arrived ? to : [from[0] + (x + 2 * y) / 32, from[1] + (2 * y - x) / 32, from[2]],
+      facing,
+      arrived,
+    }
+  }
   const distance = Math.hypot(dx, dy),
     maximum = Math.hypot(16, 8) * speed
   return distance <= maximum
@@ -496,7 +507,7 @@ export function verifyStoryPartyMotion(trace) {
     if (event.phase === 'party-motion-step') {
       assert(!slot.done, 'completed party movement stepped again')
       const actualFrom = point(event.from),
-        expected = authoredMotionStep(slot.from, { ...leaf(slot.registration), kind: 'moveEntity' })
+        expected = authoredMotionStep(slot.from, leaf(slot.registration))
       assert.deepEqual(actualFrom, slot.from, 'party motion origin differs')
       assert.deepEqual(
         { to: point(event.to), facing: event.facing, arrived: event.done },
@@ -516,7 +527,50 @@ export function verifyStoryPartyMotion(trace) {
       slot.end = event.order
     }
   }
+  let prior
   for (const slot of slots.values()) {
+    const { registration } = slot
+    const { occurrence, clock, runId, sceneVisit } = registration
+    const path = occurrence.path
+    const arrival = prior?.commits.at(-1)
+    const preceding = events.findLast(
+      (event) =>
+        event.phase === 'command' &&
+        event.runId === runId &&
+        event.sceneVisit === sceneVisit &&
+        event.order < registration.order &&
+        event.occurrence?.id !== occurrence.id,
+    )
+    const sibling = (event, delta) =>
+      Number.isInteger(path?.at(-1)) &&
+      same(event?.occurrence?.path, [...path.slice(0, -1), path.at(-1) - delta])
+    const handoff = sibling(preceding, 1) ? leaf(preceding) : undefined
+    const regroup =
+      occurrence.timing === 'interactive' &&
+      handoff?.kind === 'setParty' &&
+      handoff.members.length > 1
+    const linked =
+      occurrence.timing === 'interactive' &&
+      prior?.registration.runId === runId &&
+      prior.registration.sceneVisit === sceneVisit &&
+      prior.registration.occurrence.timing === 'interactive' &&
+      (sibling(prior.registration, 1) ||
+        (handoff?.kind === 'selectEntityBehavior' &&
+          sibling(prior.registration, 2) &&
+          preceding.order > prior.end &&
+          preceding.clock.frameId === clock.frameId)) &&
+      prior.end < registration.order &&
+      arrival?.done &&
+      arrival.clock.frameId === clock.frameId &&
+      !same(arrival.from, arrival.to)
+    if (linked) {
+      assert.deepEqual(
+        registration.poses.party.state.position,
+        point(arrival.to),
+        'walk corner lost its landing',
+      )
+    }
+    prior = slot
     const cadences = events.filter(
       (event) =>
         event.phase === 'cadence' &&
@@ -529,6 +583,8 @@ export function verifyStoryPartyMotion(trace) {
       ? slot.commits.at(-1).order
       : Math.min(slot.end, trace.renderScope?.throughOrder ?? Infinity)
     const due = cadences.filter((event) => event.order < last)
+    if (regroup) due.unshift(registration)
+    else if (linked) due.unshift(arrival)
     assert.equal(slot.commits.length, due.length, 'party move lost/added eligible step')
     for (const [i, commit] of slot.commits.entries())
       assert.equal(

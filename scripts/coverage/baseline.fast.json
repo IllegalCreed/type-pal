@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-30T07:10:56.718Z",
+  "generatedAt": "2027-01-01T14:08:46.763Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 945,
-  "testCount": 16930,
+  "sourceFileCount": 948,
+  "testCount": 16955,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -2004,7 +2004,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 187,
+      "sourceFileCount": 189,
       "sourceFiles": [
         "packages/reforge/src/active-scene.ts",
         "packages/reforge/src/actor-condition-lifecycle.ts",
@@ -2056,8 +2056,10 @@
         "packages/reforge/src/boot.ts",
         "packages/reforge/src/checkpoint-captions.ts",
         "packages/reforge/src/checkpoint-content.ts",
+        "packages/reforge/src/checkpoint-recipient-cadence.ts",
         "packages/reforge/src/checkpoint-recipient-dialogue.ts",
         "packages/reforge/src/checkpoint-recipients.ts",
+        "packages/reforge/src/checkpoint-state-read.ts",
         "packages/reforge/src/collision.ts",
         "packages/reforge/src/cutscene-controller.ts",
         "packages/reforge/src/debug-tools-inspector.ts",
@@ -2194,9 +2196,9 @@
         "packages/reforge/src/world-scene-presentation.ts",
         "packages/reforge/src/world-snapshot.ts"
       ],
-      "scopeDigest": "515913b4a663629c7d4b51d3ebf2e979e735a360469062867ec9ad0aac8fe2a2",
+      "scopeDigest": "59669cea80b336bbb8aab827ea76d3db8c70b9f9ec2100337b7bee84c0ec76c3",
       "fastTests": {
-        "testCount": 5789,
+        "testCount": 5807,
         "testFileCount": 403,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
@@ -3391,8 +3393,8 @@
           },
           {
             "file": "packages/reforge/src/follower.test.ts",
-            "testCount": 18,
-            "identityDigest": "a218f63aa725a780d2be3a79b73f2436c0293506d0ebd903d9db0f2fc7a8dc6c"
+            "testCount": 20,
+            "identityDigest": "a04f3b0d4ee0b6749c0fa25a3dffce684b9235fec9297fa76c190bdc6298ff4f"
           },
           {
             "file": "packages/reforge/src/frame-animation-player.test.ts",
@@ -3471,8 +3473,8 @@
           },
           {
             "file": "packages/reforge/src/main.auto-cadence.test.ts",
-            "testCount": 9,
-            "identityDigest": "e7b828a46763399fc58cb0d5631a0dbf952885cdb3740184993a3c1f97eaa692"
+            "testCount": 12,
+            "identityDigest": "168c6e3cbb9df56945d2e574d9a5241d9030d897a7664a2f059f3e7e1f21a7eb"
           },
           {
             "file": "packages/reforge/src/main.auto-checkpoints.test.ts",
@@ -3576,8 +3578,8 @@
           },
           {
             "file": "packages/reforge/src/main.hostile-contact.test.ts",
-            "testCount": 8,
-            "identityDigest": "bc198df8f818c55ba073f69986fedd499da5bc2d86cab31cb9811ea28739afd8"
+            "testCount": 9,
+            "identityDigest": "c11b3031311cfa3432ab2875da707c722447a1546673f44b4fae05c5e7075c97"
           },
           {
             "file": "packages/reforge/src/main.item-acquisition.test.ts",
@@ -3611,13 +3613,13 @@
           },
           {
             "file": "packages/reforge/src/main.mobile-touch.test.ts",
-            "testCount": 6,
-            "identityDigest": "744b19058fabc9dea8f55422ccc13e4af609251f50583993018d65625b65af4e"
+            "testCount": 7,
+            "identityDigest": "e53d9999066904351e250fa36905290f3e9cb4e134f960439b27d3e655f8fffc"
           },
           {
             "file": "packages/reforge/src/main.observation.test.ts",
-            "testCount": 22,
-            "identityDigest": "a7918f33d98e2ad5c7a8b916dbe9c71acedf37ef619568b393aa93c0231686cd"
+            "testCount": 24,
+            "identityDigest": "4ba8cedd392a9f164ca432c6ffbe09be216d49379f2e0c053039d2b66834d890"
           },
           {
             "file": "packages/reforge/src/main.pal-palace-exit.test.ts",
@@ -3626,8 +3628,8 @@
           },
           {
             "file": "packages/reforge/src/main.party-nudge-flows.test.ts",
-            "testCount": 15,
-            "identityDigest": "71190ddf1ab082bba9d9570c5ec48af81487413081ade163ae1fb0b0b3e02b30"
+            "testCount": 18,
+            "identityDigest": "ef46aa03536aaaa9d84a53539c9b3b6229520e112604bd1bac763b2939d0e7b7"
           },
           {
             "file": "packages/reforge/src/main.party-pose.test.ts",
@@ -3676,8 +3678,8 @@
           },
           {
             "file": "packages/reforge/src/main.touch-landing.test.ts",
-            "testCount": 8,
-            "identityDigest": "608faab820d042beb43495784c6052db4babb29bffbdae3cb88f17cb685a7718"
+            "testCount": 10,
+            "identityDigest": "62ab20bff4d62455f60849cc16bf601aa20ff864db6f0c7d5c124352a56f7d18"
           },
           {
             "file": "packages/reforge/src/main.video-flows.test.ts",
@@ -3856,8 +3858,8 @@
           },
           {
             "file": "packages/reforge/src/pal-auto-history.test.ts",
-            "testCount": 1267,
-            "identityDigest": "cb3adcc6a5a2953e170c690796278000eb346fa2439efb218dfa2c4d89970cd5"
+            "testCount": 1268,
+            "identityDigest": "da5fc6e909f77ae9a8f24f9e605be85d0f32269c4f36915cab66bb6bf69f529c"
           },
           {
             "file": "packages/reforge/src/pal-auto-motion.test.ts",
@@ -3871,8 +3873,8 @@
           },
           {
             "file": "packages/reforge/src/pal-checkpoint-recipients.test.ts",
-            "testCount": 14,
-            "identityDigest": "52cc7644860544df39110a249ad9cfdb71c49004276485531bb780733c412204"
+            "testCount": 16,
+            "identityDigest": "50a6d5baeb5a4c91c71d5d33a293749a498fa43e4ff42ec6afecbc73bda6a9a8"
           },
           {
             "file": "packages/reforge/src/pal-court-corrections.test.ts",
@@ -4596,8 +4598,8 @@
           },
           {
             "file": "packages/reforge/src/world-motion-runtime.test.ts",
-            "testCount": 9,
-            "identityDigest": "1fcf3db8c2c77583a70f086cd33945a90945b438ad4f5644c96fee9676db0732"
+            "testCount": 10,
+            "identityDigest": "a617d43b4878e5e371917307cc638b86edb6f0bcebd8a6837e4dfe36592ea06b"
           },
           {
             "file": "packages/reforge/src/world-motion-runtime.trace.test.ts",
@@ -4620,26 +4622,26 @@
             "identityDigest": "1670db291fa8fca7d8ec0f0034d0c5fc2f4e092ffec7a8b927501abe90cd1194"
           }
         ],
-        "identityDigest": "4e3963d1e33e7cb6fb61abbfd298c468e5a49f36a71bde17a42eb483383a4351",
+        "identityDigest": "cd4e6a2bb20bb9a0a95564e3426a1e1edba0d6ea823e78e32c339057f0c28faf",
         "duplicateIdentityCount": 0,
-        "executionDigest": "0cb3ecdf03a010a3acb2cbe24489302891c9f45e32e317334d017062f637845f"
+        "executionDigest": "fdb40fcec81be2d5501ebd9fe40de3e5ba4f65fb22b4b9fff232e58e42b6b809"
       },
       "metrics": {
         "statements": {
-          "covered": 19824,
-          "total": 21474
+          "covered": 20079,
+          "total": 21742
         },
         "branches": {
-          "covered": 13711,
-          "total": 15861
+          "covered": 14107,
+          "total": 16287
         },
         "functions": {
-          "covered": 3204,
-          "total": 3441
+          "covered": 3238,
+          "total": 3473
         },
         "lines": {
-          "covered": 17697,
-          "total": 18700
+          "covered": 17919,
+          "total": 18927
         }
       }
     },
@@ -6987,7 +6989,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 358,
+      "sourceFileCount": 359,
       "sourceFiles": [
         "packages/editor/src/core/actor-commands.ts",
         "packages/editor/src/core/actor-dialogue-commands.ts",
@@ -7326,6 +7328,7 @@
         "packages/editor/src/ui/media-preview-viewport.ts",
         "packages/editor/src/ui/object-workspace-test-utils.ts",
         "packages/editor/src/ui/panel-layout.ts",
+        "packages/editor/src/ui/preview-frames.ts",
         "packages/editor/src/ui/preview-movement.ts",
         "packages/editor/src/ui/preview-sprites.ts",
         "packages/editor/src/ui/project-asset-roles.ts",
@@ -7348,10 +7351,10 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "83ddd3f4f37198e9ce661193deecdc00b4adaa495f9d5376c2bf29613f1690ea",
+      "scopeDigest": "cc22b2f43cb5fda299cb2a9202b1c0c4ea893c29a18f40a5f0d1e88a467aa07c",
       "fastTests": {
-        "testCount": 4367,
-        "testFileCount": 550,
+        "testCount": 4374,
+        "testFileCount": 551,
         "files": [
           "packages/editor/scripts/audit-legacy-controls.test.mjs",
           "packages/editor/scripts/author-project-source.test.ts",
@@ -7883,6 +7886,7 @@
           "packages/editor/src/ui/media-preview-viewport.test.ts",
           "packages/editor/src/ui/panel-layout.test.ts",
           "packages/editor/src/ui/preview-cache-boundaries.test.tsx",
+          "packages/editor/src/ui/preview-frames.test.ts",
           "packages/editor/src/ui/preview-movement.test.ts",
           "packages/editor/src/ui/preview-sprites.test.ts",
           "packages/editor/src/ui/project-asset-roles.test.ts",
@@ -8527,8 +8531,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.entities.test.ts",
-            "testCount": 19,
-            "identityDigest": "df9efd86b2a70e7be2633dc59c432ba454fcb7efb5ef2e9e7100bcc37e240b19"
+            "testCount": 20,
+            "identityDigest": "ec41877fc58d54e6d9582539acfeb58e80b7ac24528cb69177e82dc40039ea84"
           },
           {
             "file": "packages/editor/src/core/playback.entity-trigger.test.ts",
@@ -8542,13 +8546,13 @@
           },
           {
             "file": "packages/editor/src/core/playback.motion.test.ts",
-            "testCount": 24,
-            "identityDigest": "915730fa9de4aeb09f0e03ae57a8fcdd1a4327c309a90cc0220414e1f58ae30b"
+            "testCount": 26,
+            "identityDigest": "052b689682692f5dddda55883cf683856f11f7f91a895d10a53eea4f82f75841"
           },
           {
             "file": "packages/editor/src/core/playback.party-pose.test.ts",
-            "testCount": 5,
-            "identityDigest": "80bde4723f5dc8e6d073b96d80c62fb23c4947bc1e94f27008fb7704ecdce36d"
+            "testCount": 7,
+            "identityDigest": "829961371f57833dda225d212d796649d0e47e053eb4cc6b067620cede7d7a41"
           },
           {
             "file": "packages/editor/src/core/playback.presentation.test.ts",
@@ -8557,8 +8561,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.queries.test.ts",
-            "testCount": 12,
-            "identityDigest": "a224d3f665e4f2d13cd14e1c4718d20d85620c998d84f024b916cc52adb6e1bf"
+            "testCount": 13,
+            "identityDigest": "4c98b3612965d9633f81946388d4a2ca15b49b114a009efdf64d37f50032464f"
           },
           {
             "file": "packages/editor/src/core/playback.scene-transition.test.ts",
@@ -10556,6 +10560,11 @@
             "identityDigest": "7cb822202fef8100e26a439984337371c75c6c9427441dcc6f19a920376a2f0d"
           },
           {
+            "file": "packages/editor/src/ui/preview-frames.test.ts",
+            "testCount": 1,
+            "identityDigest": "41d061a606c95c7f0b0026389f3fe5c9b7cc8b6daf97f084573a28141ba08174"
+          },
+          {
             "file": "packages/editor/src/ui/preview-movement.test.ts",
             "testCount": 2,
             "identityDigest": "0da5ec75f7c81996195c2d4f423ea9c21bdbd79fb517d845b47226255640fabe"
@@ -10656,46 +10665,46 @@
             "identityDigest": "d7e14072a4a1adb0702cce6c11492a72550c46895864dc24c59aea4322cd4532"
           }
         ],
-        "identityDigest": "c61e267d638c1416f275552e340f387ea16b843ae8151b52fe04e0b00fcbf6e4",
+        "identityDigest": "5f7a9c76ef007480f6965fed596dd180d1752c86db5c94ca95332687ce421490",
         "duplicateIdentityCount": 0,
-        "executionDigest": "d579a3d2e68f04be8394c210274e3f3b8c8cd0887e914001e5683e85defde9d5"
+        "executionDigest": "11be8ba278fa4d2dcc6266700f1ce9e00bd94bb624ebe978c7a82e7739934bc7"
       },
       "metrics": {
         "statements": {
-          "covered": 31315,
-          "total": 34152
+          "covered": 31364,
+          "total": 34205
         },
         "branches": {
-          "covered": 24976,
-          "total": 29353
+          "covered": 25023,
+          "total": 29407
         },
         "functions": {
-          "covered": 8003,
-          "total": 8719
+          "covered": 8014,
+          "total": 8730
         },
         "lines": {
-          "covered": 28018,
-          "total": 29793
+          "covered": 28057,
+          "total": 29830
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 77830,
-      "total": 84566
+      "covered": 78134,
+      "total": 84887
     },
     "branches": {
-      "covered": 57258,
-      "total": 66645
+      "covered": 57701,
+      "total": 67125
     },
     "functions": {
-      "covered": 14659,
-      "total": 15945
+      "covered": 14704,
+      "total": 15988
     },
     "lines": {
-      "covered": 69444,
-      "total": 73865
+      "covered": 69705,
+      "total": 74129
     }
   }
 }

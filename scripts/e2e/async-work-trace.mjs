@@ -80,7 +80,11 @@ export function instrumentAsyncWork(code, file) {
         )
       }
     }
-    if (file.endsWith('/main.ts') && name === 'advanceMoves' && write === 'facing = result.facing')
+    if (
+      file.endsWith('/main.ts') &&
+      name === 'advancePartyStep' &&
+      write === 'facing = result.facing'
+    )
       add(
         'party-step',
         node.end,

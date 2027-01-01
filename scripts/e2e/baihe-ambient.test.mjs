@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import {
+  authoredAutomaticLanguage,
+  compareAutomaticLanguages,
+  sourceAutomaticLanguage,
+} from './automatic-language-contract.mjs'
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url)))
 const facing = ['down', 'left', 'up', 'right']
@@ -206,6 +211,18 @@ function verifyScenes(scenes, entries, project) {
       assert.equal(body.length, 1)
       const [outer] = body
       assert.deepEqual([outer.kind, outer.mode], ['loop', 'forever'])
+      // Dali now uses native eligible ticks. Prove both outcomes at every
+      // retry, including the fall-through and reset, against the raw label.
+      // The older migration's folded holds still use its circuit oracle.
+      if (scene === 's206' && project === circuit) {
+        const start = Number(autoLabel.slice(2))
+        const proof = compareAutomaticLanguages(
+          sourceAutomaticLanguage(commands, start),
+          authoredAutomaticLanguage(body, { scene, entity }),
+        )
+        assert.equal(proof.status, 'proved-nominal-language', `${scene}/${entity} ${autoLabel}`)
+        continue
+      }
       const actions = projected(outer.body, { scene, entity }, project !== circuit)
       assert.deepEqual(
         project === flight ? flightClock(actions) : actions,
