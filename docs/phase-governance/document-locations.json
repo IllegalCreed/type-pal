@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "aaca3aac2aa7dcf3034cf23779123dcf0116fcdf27edbd17cbfc12ece90efd1f",
+      "afterSha256": "e2d01d4958bf4ba9566719b23c1f433ec2f409ed70742fe80d5c1273be78e754",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/lift_review",
         "date": "2027-01-02",
-        "conclusion": "看板从活动表移除已验收的升降任务，在第九章段落保留唯一回读入口。242 神殿外停步、第十至十二章草案及旧章留项未变。",
+        "conclusion": "树道卡已完成，活动看板不再直接链接该卡，生成索引保留唯一完成入口。第九章停在 242，后续三章仍为草案。",
         "reviewedLines": 227,
-        "acceptanceScope": "全文复核，沿用前轮 380bf542 核读的相同段落，逐行对照本轮验收增量、作者确认和任务卡终态。复核 Q2 已完成以及看板的本地链接，不扩展剧情范围。"
+        "acceptanceScope": "复用 aaca3aac 全文核读，逐行比对确认仅第 180 行删去终态卡链接句，该行与 e35515837 一致。复核 scripts/docs/check.mjs 的终态限制和生成索引第 655 行，未重跑全仓门。"
       }
     },
     {

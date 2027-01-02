@@ -3,7 +3,7 @@
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
   q2EvidenceRevision: '165c8764b55c629ba9e185ce13de76cf6c3bbed3',
-  manifestSha256: '8262db2a3e7e445889cc0e360d3352b9cebabd32c16d32f72a9c203f76faf759',
+  manifestSha256: '3c81bfea31cb90d9a232694ae0d9467cfd7c26fa292aea238c03431ce14fd49d',
   testingGovernanceBindings: Object.freeze({
     baseRevision: 'ea9de10785226b54165b9e7eeeec2fbc382a172e',
     date: '2026-12-13',
