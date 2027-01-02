@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "f6597ee07c4eae375e9baba352f7475cdf74102bd288904c5ee9240bed6e98a4",
+      "afterSha256": "d5310ac21925b31d656e780d46f1f06ca5cab87e6d002313d24245f6981e16d7",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/miao_authored_window",
-        "date": "2027-01-01",
-        "conclusion": "候选清单新增 123 项均待核，5,111 项中已闭合 4,263 项、未闭合 848 项。",
-        "reviewedLines": 4547,
-        "acceptanceScope": "核第 20–23 行与 HEAD 差异，按候选路径调用 auditCodeQualityLedger。仅核汇总与分类，待提交时纳入 Git 清单。"
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "Git 索引比 e35515837 仅新增 scripts/e2e/miao-pans.test.mjs 一个治理路径，归入 scripts/e2e 的 test，仍待专项核验。实跑清单检查通过，总数 5112，已闭合 4263，待审 0，待核 849，树道卡链接有效。",
+        "reviewedLines": 4549,
+        "acceptanceScope": "只复核本次汇总增量。相对 f6597ee07c4eae375e9baba352f7475cdf74102bd288904c5ee9240bed6e98a4，逐字节确认仅审阅日期、两行统计和新增说明段变化，工作树与暂存内容一致。未变历史登记不追加语义审查或授信。"
       }
     },
     {
