@@ -19,7 +19,7 @@ function checkFoot({ row, pass }, foot) {
 // The approach, contact hold, pan, snap and resumption all share one
 // four-phase clock. Read the starting foot from the actual entry, never
 // from the images being checked. The two engines can start on opposite feet.
-export function checkSlopeStride(ctx, spec, room) {
+export function checkSlopeStride(ctx, spec, room, rides) {
   const { story } = ctx
   const game = ctx.r.engine === 'game'
   const entry = suzhouEntry(story, game)
@@ -83,11 +83,15 @@ export function checkSlopeStride(ctx, spec, room) {
     while (i < room.length && (!next || room[i].pass.order < next.order)) {
       const draw = room[i++]
       assert.deepEqual(
-        pixel(draw.pass.actors.get('party').position, game),
+        rides.get(draw.row)?.key.slice(2, 4) ?? pixel(draw.pass.actors.get('party').position, game),
         pixel(move.state.position, game),
       )
+      // A free stationary tick can be painted before the search takes
+      // ownership. Derive it from the clock, never from the observed pose.
+      const stopped = draw.pass.tick > move.tick && free.has(move.tick + 1)
       const idle =
-        search && (game ? draw.pass.tick > move.tick : draw.pass.order > search.run.order)
+        search &&
+        (game ? draw.pass.tick > move.tick : stopped || draw.pass.order > search.run.order)
       checkFoot(draw, idle ? 0 : cycle[phase])
     }
     assert(i > begin, `missing slope movement ${move.order}`)

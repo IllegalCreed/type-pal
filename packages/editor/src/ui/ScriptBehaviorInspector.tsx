@@ -153,6 +153,7 @@ export function ScriptBehaviorInspector(props: {
           />
 
           <CanonicalScriptFlowEditor
+            automatic={props.channel === 'auto'}
             key={`${props.target.scene}/${props.target.entity}/${props.channel}/${selectedId}`}
             previewCursor={props.previewCursor}
             renderStepPreview={(stageId, close) =>

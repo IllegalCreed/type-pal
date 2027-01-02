@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2027-01-01
+Last reviewed: 2027-01-02
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：5,111。
-当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：848；合计未闭合：848。
+起始基点机器清单：2,962。当前 tracked 清单：5,112。
+当前已闭合核验：4,263；已读但待审：0；尚未逐文件核验：849；合计未闭合：849。
+
+2027-01-02，[神木林树干升降](../cards/P2-TREE-LIFT-shenmu.md)新增一份双端比较器测试 `scripts/e2e/miao-pans.test.mjs`，待专项逐文件核验。
 
 2027-01-01，[第九章苗疆寻药](../cards/E2E-CH9-1-miao.md)新增 116 份 E2E 执行、比较、配置和测试文件，另有 2 份编辑器预览画面调度及其测试文件、2 份 Reforge 续档检查模块和 3 份原盘自动行为与等待复核辅助模块。123 个路径均待专项逐文件核验。
 

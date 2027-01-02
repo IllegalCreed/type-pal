@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（规格维护）
-Last reviewed: 2027-01-01
+Last reviewed: 2027-01-02
 Template: design-spec-v1 / 1.0.0
 
 ## 问题与目标
@@ -112,6 +112,8 @@ onEnter 的各步骤可声明 `entry{prepare,reveal}`。切场时根据目标 on
 - 指令只有明确等待/真实异步动作消耗游戏时间；节拍由正文repeat/loop/wait表达，不给每条auto加100ms、循环强塞世界拍或步后40ms。零时间循环用工作量保护，不限制正常巡逻累计寿命；公平yield/已兑现Promise/wait0不算真实进展，技术计数不暴露成作者状态。
 
 多帧 `cameraPan` 的步数以探索帧为单位。首个合格运行帧推进第一步，后续每到 100 毫秒推进一步，帧间延迟时依次经过中间位置。需要和同一拍的人物走位一起实绘时，在 `cameraPan` 设 `startImmediately: true`，让第一步与已提交的动作同帧更新。此模式至少一步。前景游标等最后位置提交到场景绘制后继续正文。换镜、淡入等段落需要清除旧对白时，作者在相应时点显式使用 `clearDialog`。实际镜头终点、时长和转场对白层分别核对。 [镜头推进](../../../packages/reforge/src/world-camera.ts) · [原盘相对镜头](../../../reference/sdlpal/script.c#L2358-L2377) · [009 任务卡](../../tasks/cards/E2E-009-1-fairy-island-pool.md)
+
+神木林树道在前景流程的每段 `cameraPan` 上设 `carryParty: true`。编辑器选择“随镜头移动”可逐步预览。步数须为正整数。每步只平移队伍的绘制位置，保留站姿、队形、逻辑坐标和追击判定。连续转弯累计位移，等待期间保持。落地传送、镜头回正、换场或流程结束（含取消）时清除位移。普通移镜默认只动镜头。自动行为、共享脚本和场景时间线不接受该选项。见[树干升降复验](../../tasks/cards/P2-TREE-LIFT-shenmu.md)。
 
 剧情 `moveParty` 记录每次离开原位置时的队长朝向。最后一拍先落实跟随者坐标，再切到站姿。前景同一指令块中，两段走位直接相邻或仅隔一条 `selectEntityBehavior` 时，若同一次执行的上一段已抵达但尚未绘出，下一段第一步在同一拍迈出。要展示转角站姿，在两段之间写入等待。走位直接紧跟 `setParty` 时，仅多人队伍在归队当拍起步，单人等正常行走节拍。玩家落步后触发脚本时也先落实这一步的跟随者坐标，首张接触画面延续该队形。 [扬州逐页实绘](../../testing/domains/cross-phase/battle-foundation/report.md#2026-11-15-分屏返工与明雷暂停复验)
 

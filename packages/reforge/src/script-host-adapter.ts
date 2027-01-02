@@ -359,9 +359,7 @@ export async function executeScriptHostEffect(
       await host.openShop(command.shop, command.mode, signal)
       return
     case 'cameraPan':
-      if (command.startImmediately)
-        await host.cameraPan(command.dx, command.dy, command.frames, signal, true)
-      else await host.cameraPan(command.dx, command.dy, command.frames, signal)
+      await host.cameraPan(command, signal)
       return
     case 'cameraSnap':
       host.cameraSnap(command.to)

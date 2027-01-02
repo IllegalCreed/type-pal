@@ -187,8 +187,11 @@ test('camera and frame animation preserve pacing, separate rendering options and
         signal,
       ],
     },
-    { method: 'cameraPan', args: [-3, 2, 40, signal] },
-    { method: 'cameraPan', args: [4, 0, 9, signal, true] },
+    { method: 'cameraPan', args: [{ kind: 'cameraPan', dx: -3, dy: 2, frames: 40 }, signal] },
+    {
+      method: 'cameraPan',
+      args: [{ kind: 'cameraPan', dx: 4, dy: 0, frames: 9, startImmediately: true }, signal],
+    },
     { method: 'cameraSnap', args: [undefined] },
     { method: 'clearFrameAnimation', args: [] },
   ])

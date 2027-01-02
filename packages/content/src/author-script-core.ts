@@ -142,7 +142,8 @@ type ReplacedAuthorCommandKind =
 type AuthorLeafCommand = Exclude<RuntimeCommandBase, { kind: ReplacedAuthorCommandKind }>
 
 export type SceneTimelineAction =
-  | Extract<RuntimeCommandBase, { kind: 'fade' | 'cameraPan' | 'nudgeParty' }>
+  | Extract<RuntimeCommandBase, { kind: 'fade' | 'nudgeParty' }>
+  | Omit<Extract<RuntimeCommandBase, { kind: 'cameraPan' }>, 'carryParty'>
   | { kind: 'nudgeEntity'; dx: number; dy: number }
   | { kind: 'animEntity' }
   | { kind: 'releaseEntity' }
@@ -800,7 +801,11 @@ export function checkBaseAuthorCommands(
     }
     if (kind === 'sceneTimeline') checkSceneTimeline(command, commandPath, options)
     if (kind === 'clearDialog') checkPartySettlement(command.settleParty, commandPath)
-    if (kind === 'cameraPan') checkCameraPanStart(command, commandPath)
+    if (kind === 'cameraPan') {
+      checkCameraPanStart(command, commandPath)
+      if (command.carryParty && (options.rootScope !== 'flow' || options.flowOwner === 'auto'))
+        throw new Error(`${commandPath}: 仅前景流程移镜可携带队伍`)
+    }
     if (kind === 'nudgeParty' && command.facing !== undefined)
       checkFacing(command.facing, `${commandPath}.facing`)
     if (kind === 'chasePlayer' && command.worldStep !== undefined) {

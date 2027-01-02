@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
 import { councilExit } from './miao-council-exit.mjs'
 import { laneClocks } from './miao-lane-clocks.mjs'
-import { partyOrigins, treeRoute, verifyPan } from './miao-pans.mjs'
+import { partyOrigins, treeProjection, treeRoute, verifyPan } from './miao-pans.mjs'
 import { postTurns } from './miao-post-watch.mjs'
 import { checkSlopeStride } from './miao-slope-stride.mjs'
 import { valleyWatch } from './miao-valley-watch.mjs'
@@ -270,8 +270,17 @@ function westDeparture(room, game) {
 
 export function performance(ctx, src, views, actors, pan = []) {
   if (src.spec.dali) checkTransferTurns(src, views)
-  if (pan.length) checkSlopeStride(ctx, src.spec, views[0].rooms[0])
   const game = ctx.r.engine === 'game'
+  const rides = new Map()
+  if (pan.length) {
+    const project = treeProjection(ctx.story, game, pan)
+    const room = views[0].rooms[0]
+    for (const { row, pass } of room) {
+      const ride = project(row, pass)
+      if (ride) rides.set(row, ride)
+    }
+    checkSlopeStride(ctx, src.spec, room, rides)
+  }
   const plan = src.spec
   if (plan.fragment === '227') councilExit(ctx, src.commands)
   const panels = [],
@@ -367,6 +376,25 @@ export function performance(ctx, src, views, actors, pan = []) {
             group.sort().map((t) => t[1]),
             first === 2 ? [2, 5] : [5, 2],
           )
+        const ride = rides.get(row)
+        if (ride) {
+          // Keep both slots in the shared path even when the opaque
+          // original clips one or both. The follower must travel by
+          // exactly the same displacement, retaining the source spacing.
+          const companion = sprite(row, escort) ?? clippedActor(row, pass, escort, game)
+          const follower =
+            sprite(row, escort) ?? row.world.clippedCompanions.find((a) => a.id === escort)
+          if (!game) assert.equal(group.length, 2, `missing tree passenger at ${row.id}`)
+          const [x, y] = companion.position
+          return [
+            ride.key,
+            [
+              ['party', first, ...ride.key.slice(2)],
+              [escort, follower.asset, x - ride.dx, y - ride.dy, follower.facing],
+            ],
+            stable.sort(),
+          ]
+        }
         return [[...row.world.camera, ...p.position, lead.facing], group.sort(), stable.sort()]
       })
       panels.push(path)
@@ -378,7 +406,14 @@ export function performance(ctx, src, views, actors, pan = []) {
     const poses = new Map(
       draws.map(({ row, pass }) => {
         const { position } = sprite(row) ?? clippedActor(row, pass, 'party', game)
-        return [row, [...row.world.camera, ...position, pass.actors.get('party').facing]]
+        return [
+          row,
+          rides.get(row)?.key ?? [
+            ...row.world.camera,
+            ...position,
+            pass.actors.get('party').facing,
+          ],
+        ]
       }),
     )
     return verifyPan([...poses.keys()], route, ip, (row) => poses.get(row))

@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "f6597ee07c4eae375e9baba352f7475cdf74102bd288904c5ee9240bed6e98a4",
+      "afterSha256": "d5310ac21925b31d656e780d46f1f06ca5cab87e6d002313d24245f6981e16d7",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/miao_authored_window",
-        "date": "2027-01-01",
-        "conclusion": "候选清单新增 123 项均待核，5,111 项中已闭合 4,263 项、未闭合 848 项。",
-        "reviewedLines": 4547,
-        "acceptanceScope": "核第 20–23 行与 HEAD 差异，按候选路径调用 auditCodeQualityLedger。仅核汇总与分类，待提交时纳入 Git 清单。"
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "Git 索引比 e35515837 仅新增 scripts/e2e/miao-pans.test.mjs 一个治理路径，归入 scripts/e2e 的 test，仍待专项核验。实跑清单检查通过，总数 5112，已闭合 4263，待审 0，待核 849，树道卡链接有效。",
+        "reviewedLines": 4549,
+        "acceptanceScope": "只复核本次汇总增量。相对 f6597ee07c4eae375e9baba352f7475cdf74102bd288904c5ee9240bed6e98a4，逐字节确认仅审阅日期、两行统计和新增说明段变化，工作树与暂存内容一致。未变历史登记不追加语义审查或授信。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "c7f2f7dcc0b4ee275dcfac087b17fdd6e3f77658a6dbed7bfd69db0b16230ca6",
+      "afterSha256": "e2d01d4958bf4ba9566719b23c1f433ec2f409ed70742fe80d5c1273be78e754",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/miao_authored_window",
-        "date": "2027-01-01",
-        "conclusion": "第九章停在神殿外，后三章暂停。第 182 行改由回执「前八章依赖复核」追溯原卡，保留旧章待验范围。",
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "树道卡已完成，活动看板不再直接链接该卡，生成索引保留唯一完成入口。第九章停在 242，后续三章仍为草案。",
         "reviewedLines": 227,
-        "acceptanceScope": "核第 176–188 行与卡面、时间线、章节回执。核对 85 段主线及 104 路分支，保留旧章待验边界。"
+        "acceptanceScope": "复用 aaca3aac 全文核读，逐行比对确认仅第 180 行删去终态卡链接句，该行与 e35515837 一致。复核 scripts/docs/check.mjs 的终态限制和生成索引第 655 行，未重跑全仓门。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "10430c3d0e36c72718fcbfb4ba9243c84a16995c73e29f919b512d2a24be345b",
+      "afterSha256": "7d32b51f801cbd6529d6ae5c54f6ad0669c859a31119bcbe4ac9f5c4cbfb6ed5",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/miao_authored_window",
-        "date": "2027-01-01",
-        "conclusion": "第九章列入已完成，第十至十二章均列草案，标题与入口吻合。",
-        "reviewedLines": 772,
-        "acceptanceScope": "对照四张卡顶部核新增索引行和状态分区，仅接收本次确定性投影。"
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "树道条目从活动区移至已完成区，仅出现一次，名称、卡面状态和入口相符。生成器输出与现行索引逐字节一致。",
+        "reviewedLines": 773,
+        "acceptanceScope": "全文复核，沿用前轮 40f80b20 核读的相同条目，核验状态迁移、生成索引、当前及历史区分和全部本地链接。索引不授后续章节开工权限。"
       }
     },
     {
@@ -3439,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "c5e2a345e2b384d8231daf4c8b1bb70647527cdf35ec03030ee8b4dae5ae47de",
+      "afterSha256": "adc362b87e7adc3053566d4d4aded4b8b0261b9103b0db528e862a7dd210fbd4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/miao_authored_window",
-        "date": "2027-01-01",
-        "conclusion": "定点换场、调查转向、自动等待与转角起步规则同运行时一致，固定原文已恢复。",
-        "reviewedLines": 470,
-        "acceptanceScope": "复核现行正文第 59、94–95、108–109、116、140 行，对照脚本调度、转向和队伍移动实现，反解保全段核固定 Git 原源。"
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "前景移镜平移队伍画面，原脚点和追击判定不变。转弯累计、等待保持、落地和退出清理与实装一致。",
+        "reviewedLines": 472,
+        "acceptanceScope": "全文核读含历史保全区，对照 e35515837、world-camera.ts、main.ts、playback.ts 和直接、嵌套、自动与共享入口探针。其它历史演出不重复授信。"
       },
       "templateId": "design-spec-v1"
     },
@@ -3470,14 +3470,14 @@
       "path": "docs/phase2/specs/save-system.md",
       "mode": "reviewed",
       "templateId": "design-spec-v1",
-      "afterSha256": "bf6239b1f84d39c7b41d2b9adbc085d57b70ddc2e79ce1f63fadd3230077ea69",
+      "afterSha256": "fd32de5d3b7145af041f5a40b8fdaf5a3c9285f737c3e68eced4684253b296b6",
       "review": {
         "author": "/root",
-        "reviewer": "/root/miao_authored_window",
-        "date": "2027-01-01",
-        "conclusion": "只读状态、远程触发选择、道具条件及双猴交接各有独立证明，仍须原摘要与存档预检。",
-        "reviewedLines": 209,
-        "acceptanceScope": "复核第 124–129、145–149 行，对照 checkpoint-content、state-read、recipients 和 recipient-cadence，限开发态续点复用。"
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "开发接续只接受实体触发阶段顶层移镜撤去新增绘制选项后与原场景完全一致的变动。原程序摘要与自动续点仍须验证，正式槽位合同不变。",
+        "reviewedLines": 211,
+        "acceptanceScope": "全文核读并对照 checkpoint-content.ts 的对象范围、步数与出口变化拒绝测试及 resume.log 中 242 终档的 544 个续点。未重跑其它读档路径。"
       }
     },
     {
@@ -9205,6 +9205,19 @@
         "conclusion": "189 个分片的前驱、执行入口与原件相符，85 段主线在两端各沿用同一页面。",
         "reviewedLines": 233,
         "acceptanceScope": "核 104 条独立分支、756 份验证和录制报告、逐段输入与联跑交接，复查菜单差异和终点读回。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/P2-TREE-LIFT-shenmu.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "616dda9678d4f2b96b2c9064149a98f6daa1801a6281ce40d70bde32eb619c6a",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/lift_review",
+        "date": "2027-01-02",
+        "conclusion": "作者已确认修复并同意提交推送。六组实测与静态普查区分清楚。两份留存清单的 70 项引用逐一通过字节和指纹复核，清除 189 个文件、增加三份载体，净减 431194028 字节。",
+        "reviewedLines": 65,
+        "acceptanceScope": "全文复核，并对照 0b361cf8、作者反馈、七包 16962 项快速测试、原文档门、两轮清理标记、归档、分屏和各端存档。accepted162 与原通过记录同组且无差异，242 的 544 个续点预检一致。此次文档增量的集中门由主执行者另核。"
       }
     }
   ],

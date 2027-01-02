@@ -444,3 +444,38 @@ test('out-of-range chase keeps animating on story beats and freezes at a reading
   expect(await beat()).toBe(held)
   fixture.assertInputUnchanged()
 })
+
+test('a carrying pan renders each bend and holds its last pose without moving the contact cell', async () => {
+  const host = await installBattleShell()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const draws = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const first = shellScene('a')
+  const entry = { col: 3, row: 2, height: 0 }
+  const exit = { col: 3, row: 1, height: 0 }
+  first.entities = [
+    landingZone('lift', 3, 2, [
+      { kind: 'cameraPan', dx: 0, dy: -4, frames: 2, startImmediately: true, carryParty: true },
+      { kind: 'cameraPan', dx: 16, dy: 0, frames: 1, carryParty: true },
+      { kind: 'wait', ms: 100 },
+      { kind: 'teleportParty', pos: exit },
+      { kind: 'cameraSnap' },
+      { kind: 'cameraPan', dx: 0, dy: 8, frames: 1, startImmediately: true },
+      { kind: 'giveMoney', delta: 1 },
+    ]),
+  ]
+  const fixture = await bootScenario(host, { first })
+  const painted = () => draws.mock.calls.at(-1)?.[0].player.pos
+  await key(host, 'ArrowRight')
+  await advance(host, () => painted()?.row === 1.75)
+  expect(painted()).toEqual({ ...entry, col: 2.75, row: 1.75 })
+  expect(state().player.pos).toEqual(entry)
+  await advance(host, () => painted()?.row === 1.5)
+  expect(painted()).toEqual({ ...entry, col: 2.5, row: 1.5 })
+  await advance(host, () => painted()?.row === 1)
+  expect(painted()).toEqual(exit)
+  expect(state().player.pos).toEqual(entry)
+  await advance(host, () => state().world.money === 51)
+  expect(state().player.pos).toEqual(exit)
+  expect(painted()).toEqual(exit)
+  fixture.assertInputUnchanged()
+})

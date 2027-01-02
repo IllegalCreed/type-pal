@@ -131,10 +131,23 @@ test('the camera can begin on the authored scene beat while retaining its motion
     dy: 2,
     frames: 3,
   }
-  const form = await commandForm(command)
+  const form = await commandForm(command, { commandScope: stepScope })
   expect(row('镜头起步').textContent).toContain('下一运行帧')
   await choose('镜头起步', '与场景动作同帧')
-  await form.finish({ ...command, startImmediately: true })
+  expect(row('队伍画面').textContent).toContain('留在原地')
+  await choose('队伍画面', '随镜头移动')
+  await form.finish({ ...command, startImmediately: true, carryParty: true })
+})
+
+test.each([
+  { kind: 'script' } as const,
+  { ...stepScope, automatic: true },
+])('a pan in $kind without foreground ownership only edits the camera', async (commandScope) => {
+  const pan = { kind: 'cameraPan', dx: 0, dy: -4, frames: 16 } as const
+  const form = await commandForm(pan, { commandScope })
+  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain('队伍画面')
+  await choose('镜头起步', '与场景动作同帧')
+  await form.finish({ ...pan, startImmediately: true })
 })
 
 test('the world-beat chase control keeps its authored speed and range', async () => {

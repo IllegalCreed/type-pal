@@ -254,7 +254,7 @@ export {
 } from './sprite-anim.js'
 export type { PlayVideoOptions } from './video-player.js'
 export { playVideo } from './video-player.js'
-export { WorldCamera } from './world-camera.js'
+export { PartyPan, WorldCamera } from './world-camera.js'
 /** 仅在启动试打时加载独立的 DOM 宿主。 */
 export async function runBattleTrial(
   ...args: Parameters<typeof import('./battle-trial-host.js').runBattleTrial>

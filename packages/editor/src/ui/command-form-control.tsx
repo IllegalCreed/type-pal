@@ -29,6 +29,28 @@ interface ControlCommandFormProps {
   onChange: (next: AuthorFormCommand<'control'>) => void
 }
 
+export function PartyPanField({
+  carryParty,
+  onChange,
+}: {
+  carryParty?: true
+  onChange: (next: true | undefined) => void
+}) {
+  return (
+    <Row label="队伍画面">
+      <DsSelect
+        size="compact"
+        value={carryParty ? 'carry' : 'stay'}
+        options={[
+          { value: 'stay', label: '留在原地' },
+          { value: 'carry', label: '随镜头移动' },
+        ]}
+        onValueChange={(mode) => onChange(mode === 'carry' ? true : undefined)}
+      />
+    </Row>
+  )
+}
+
 export function TeleportArrivalFields({
   arrival,
   catalog,

@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2027-01-01
+Last reviewed: 2027-01-02
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -208,7 +208,7 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 
 | 工作 | 已有入口 | 当前状态 | 阶段 | 依赖 | 下一步 |
 |---|---|---|---|---|---|
-| 完整战斗、剧情与编辑器 E2E | [E2E 合同](../testing/e2e/contract.md)、[阶段路线](../phase2/roadmap.md) | 001–010 和 N6b 已完成，Q2 逐项验收进行中 | 第二阶段 | 当前 content23 同基线复验已完成；编辑器综合前核敌队大目录滚动 | 逐项执行 Q2，后续接续 Q1 全剧情和空白工程创作保存试玩 |
+| 完整战斗、剧情与编辑器 E2E | [E2E 合同](../testing/e2e/contract.md)、[阶段路线](../phase2/roadmap.md) | N6b 与 Q2 逐项复验已完成，Q1 已跑至第九章 | 第二阶段 | 当前 content23 同基线复验已完成；编辑器综合前核敌队大目录滚动 | 按作者要求停在 242。后续待作者恢复，再继续 Q1 全剧情和空白工程创作保存试玩 |
 | 录制与第二阶段发布闭环 | [能力地图](../phase2/capability-map.md)、[路线图](../phase2/roadmap.md) | 后续收口；不是当前已交付 | 第二阶段 | Q1/Q2 与编辑器工作流；当前 canonical 工程资源闭包 | 按既定顺序核 capture/录制、A1 版本化预制库、A8 独立可玩包及干净环境 E2E |
 
 ## 第三阶段储备

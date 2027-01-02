@@ -810,6 +810,38 @@ test('a selected entry advances its own stage before a return trip within the pr
   expect(flow.initial).toBe('before')
 })
 
+test('the preview carries the drawn leader through a bend while the script retains the boarding cell', async () => {
+  const scene = room('lift')
+  const p = playback(scene)
+  const exit = { col: 1, row: 1, height: 0 }
+  start(
+    p,
+    scene,
+    [scene],
+    [
+      { kind: 'cameraPan', dx: 0, dy: -4, frames: 2, startImmediately: true, carryParty: true },
+      { kind: 'cameraPan', dx: 16, dy: 0, frames: 1, carryParty: true },
+      say('still on board'),
+      { kind: 'teleportParty', pos: exit },
+      { kind: 'cameraSnap' },
+      say('landed'),
+    ],
+  )
+  await settle()
+  expect(p.presentation.view.player.pos).toEqual({ col: 0.75, row: 1.75, height: 0 })
+  p.tick(100)
+  await settle()
+  expect(p.presentation.view.player.pos).toEqual({ col: 0.5, row: 1.5, height: 0 })
+  await advanceTo(p, () => !!p.view.dialog)
+  expect(p.presentation.view.player.pos).toEqual(exit)
+  expect(p.view.player.pos).toEqual(scene.entry.pos)
+  p.confirmDialog()
+  await advanceTo(p, () => !!p.view.dialog)
+  expect(p.view.player.pos).toEqual(exit)
+  expect(p.presentation.view.player.pos).toEqual(exit)
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
+})
+
 test('a pan returning to the party keeps the dialogue framed while an actor departs', async () => {
   const scene = room('gate')
   const p = playback(scene)
