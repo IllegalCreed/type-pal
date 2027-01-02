@@ -93,6 +93,18 @@ describe('canonical script compiler', () => {
     ).toThrow(/wait\.alignWorldCadence/)
   })
 
+  test('automatic timing rejects a carrying pan even for a separately compiled flow', () => {
+    const command = { kind: 'cameraPan', dx: 0, dy: -4, frames: 16, carryParty: true } as const
+    const flow: BaseScriptFlow = {
+      kind: 'stages',
+      initial: 'ride',
+      stages: [{ id: 'ride', body: [command] }],
+    }
+    expect(() =>
+      compileBaseScriptFlow(flow, { canonicalContentDigest: digest, timing: 'auto' }),
+    ).toThrow(/cameraPan\.carryParty/)
+  })
+
   test('binds compiled shared scripts to timing and canonical digest without boundary variants', () => {
     const library: BaseScriptLibrary = {
       helper: { name: '帮助脚本', self: 'required', body: [{ kind: 'clearDialog' }] },

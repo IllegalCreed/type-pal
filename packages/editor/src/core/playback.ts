@@ -21,6 +21,7 @@ import {
   areEntityPositionsNear,
   deriveStepCycle,
   executeScriptHostEffect,
+  PartyPan,
   type ProjectScriptHostOptions,
   type RuntimeLeafCommand,
   type RuntimeScriptRunner,
@@ -133,9 +134,12 @@ export class Playback {
 
   /** Author scene and completed results never determine the live canvas implicitly. */
   get presentation(): { scene: SceneDef; view: PlaybackView } {
-    return this.mode === 'running' || this.mode === 'paused'
-      ? { scene: this.activeScene, view: this.view }
-      : { scene: this.initialScene, view: this.initialView }
+    if (this.mode !== 'running' && this.mode !== 'paused')
+      return { scene: this.initialScene, view: this.initialView }
+    const view = this.view
+    if (!this.partyPan.active) return { scene: this.activeScene, view }
+    const player = { ...view.player, pos: this.partyPan.project(view.player.pos) }
+    return { scene: this.activeScene, view: { ...view, player, followPartyCamera: true } }
   }
 
   get sceneSession(): number {
@@ -146,6 +150,7 @@ export class Playback {
   // The preview follows command targets while panned away. Count authored
   // pixels, including single steps expanded from a timeline, so a return
   // pan restores party framing even if another actor continues off screen.
+  private readonly partyPan = new PartyPan()
   private panOffset = { x: 0, y: 0 }
   private fadeJob: { dir: 'in' | 'out'; ms: number; done: number; resolve: () => void } | null =
     null
@@ -448,6 +453,7 @@ export class Playback {
       this.motion.setPartyStep(0)
       const sourceCurtain =
         !entry && transition?.kind === 'source' && (transition.outMs > 0 || transition.inMs > 0)
+      this.partyPan.reset()
       this.panOffset = { x: 0, y: 0 }
       this.view.followPartyCamera =
         entry?.reveal.kind === 'fade' || sourceCurtain ? true : undefined
@@ -752,6 +758,7 @@ export class Playback {
     this.finalizeScreenHold()
     for (const r of this.gateQueue.splice(0)) r()
     this.motion.stop()
+    this.partyPan.reset()
     this.panOffset = { x: 0, y: 0 }
     for (const t of this.timers.splice(0)) t.resolve()
     this.fadeJob?.resolve()
@@ -923,6 +930,7 @@ export class Playback {
         this.timers.push({ left: ms, resolve })
       }),
     teleportParty: (pos, fc) => {
+      this.partyPan.reset()
       this.view.player.pos = { ...pos }
       if (fc) this.view.player.facing = fc
       delete this.view.player.walkStep
@@ -1057,14 +1065,24 @@ export class Playback {
       else this.view.partyLayer = layer
       this.motion.nudgeParty(this.view.player, dx, dy, facing)
     },
-    cameraPan: async (dx, dy, frames, _signal, startImmediately) => {
+    cameraPan: async ({ dx, dy, frames, startImmediately, carryParty }, signal) => {
+      if (carryParty) {
+        for (let i = 0; i < frames; i++) {
+          if (i > 0 || !startImmediately) await this.host.wait(100, signal)
+          if (signal?.aborted) return
+          this.partyPan.step(dx, dy)
+        }
+      }
       this.panOffset.x += dx * frames
       this.panOffset.y += dy * frames
       this.view.followPartyCamera =
         this.panOffset.x === 0 && this.panOffset.y === 0 ? true : undefined
-      this.log(`🎥 镜头平移 (${dx},${dy})×${frames}${startImmediately ? ' 同帧起步' : ''}`)
+      this.log(
+        `🎥 镜头平移 (${dx},${dy})×${frames}${startImmediately ? ' 同帧起步' : ''}${carryParty ? ' 携带队伍' : ''}`,
+      )
     },
     cameraSnap: (to) => {
+      this.partyPan.reset()
       const party = gridToPixel(this.view.player.pos)
       const anchor = to ? gridToPixel(to) : party
       this.panOffset = { x: anchor.x - party.x, y: anchor.y - party.y }

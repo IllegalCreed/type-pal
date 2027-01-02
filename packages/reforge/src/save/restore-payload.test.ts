@@ -16,8 +16,10 @@ test('合法载荷：loaded、世界替换、完整提交事件序列', async ()
     victoryFrame: { signal: encounter.signal },
     sourceExitFadeOwner: {},
   })
+  h.partyPan.step(0, -4)
   const result = await h.api.doLoad('quick')
   expect(result).toBe('loaded')
+  expect(h.partyPan.active).toBe(false)
   expect(h.world.script?.flags.saved).toBe(true)
   expect(encounter.signal.aborted).toBe(true)
   expect(h.env.hostileEncounter).toBeUndefined()

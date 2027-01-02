@@ -413,6 +413,41 @@ test('a visited scene keeps its automatic wait across flow captions alone', asyn
     await expect(verify(change)).rejects.toThrow('checkpoint dependency changed: a')
 })
 
+test('a visited trigger may only add the party projection, preserving every step and landing', async () => {
+  function scene(carry = false, frames = 2, row = 3) {
+    const first = shellScene('a')
+    first.entities = [
+      automatic('clock', [
+        { kind: 'giveMoney', delta: 3 },
+        { kind: 'wait', ms: 1400 },
+      ]),
+      interactiveWalker('lift', 1, [
+        { kind: 'cameraPan', dx: 0, dy: 8, frames, ...(carry && { carryParty: true }) },
+        { kind: 'wait', ms: 100 },
+        { kind: 'teleportParty', pos: { col: 3, row, height: 0 } },
+        { kind: 'cameraSnap' },
+      ]),
+    ]
+    return first
+  }
+  host = await installShellHost()
+  const original = await scenarioProject({ first: scene() })
+  await (await import('./main.js')).bootGame(original.project, {
+    kind: 'project',
+    projectId: 'shell-project',
+  })
+  await until(host, () => observation().world.money === 53)
+  const saved = await probe().dumpSave()
+  const prior = expectDefined((await loadAllScenes(original.project)).find((s) => s.id === 'a'))
+  async function verify(first: ReturnType<typeof scene>) {
+    const next = await scenarioProject({ first })
+    return verifyCheckpointSource(next.project, await loadAllScenes(next.project), saved, [prior])
+  }
+  await expect(verify(scene(true))).resolves.toHaveProperty('preflight')
+  for (const change of [scene(true, 3), scene(true, 2, 4)])
+    await expect(verify(change)).rejects.toThrow('checkpoint dependency changed: a')
+})
+
 function itemScene(extraInteraction: boolean, reward = 1) {
   const scene = shellScene('b')
   const door = interactiveWalker('door', 1, [{ kind: 'giveMoney', delta: reward }])

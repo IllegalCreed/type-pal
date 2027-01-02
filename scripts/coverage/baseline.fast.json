@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2027-01-01T14:08:46.763Z",
+  "generatedAt": "2027-01-02T02:29:48.425Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 948,
-  "testCount": 16955,
+  "testCount": 16962,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -232,7 +232,7 @@
       ],
       "scopeDigest": "608553b8c14a52a73b12bba1fd16ce930e9017eacac9e09ed58553afd7dd20fa",
       "fastTests": {
-        "testCount": 1757,
+        "testCount": 1758,
         "testFileCount": 125,
         "files": [
           "packages/content/src/acquisition-reference-validation.test.ts",
@@ -424,8 +424,8 @@
           },
           {
             "file": "packages/content/src/author-command-validation.test.ts",
-            "testCount": 65,
-            "identityDigest": "0bc8d0aae0725d12a405c9b177575913c7d6a480f008cc388f78d0a51a73f71e"
+            "testCount": 66,
+            "identityDigest": "4f57fd8589b830461cc07dc2b5fc6e1a2c9f13ac3d1d591fa4242db2bfbb8af4"
           },
           {
             "file": "packages/content/src/author-condition-validation.test.ts",
@@ -988,26 +988,26 @@
             "identityDigest": "ab550285fabf73032d71c68bc310ae5aa39d42b869c5ed34ee9ecb6000e43707"
           }
         ],
-        "identityDigest": "e53fcc2bc9d927247f2d34675e385dbb53c652e215081fbba4c97c5481dfe462",
+        "identityDigest": "f98c0050600c6fbb02db564e9173daf302e874305b086796f7b75352211a2e68",
         "duplicateIdentityCount": 0,
-        "executionDigest": "577c10286cfac1b0fd2e245ac366ff88cf50f447c53bcd03cf1af06d748aec82"
+        "executionDigest": "36db76190203696cf90e4726221efc6cb1e03d300999ba4ffe211023a1f1554d"
       },
       "metrics": {
         "statements": {
-          "covered": 6267,
-          "total": 6494
+          "covered": 6273,
+          "total": 6498
         },
         "branches": {
-          "covered": 5450,
-          "total": 5753
+          "covered": 5467,
+          "total": 5768
         },
         "functions": {
           "covered": 917,
           "total": 937
         },
         "lines": {
-          "covered": 5567,
-          "total": 5715
+          "covered": 5573,
+          "total": 5721
         }
       }
     },
@@ -2198,7 +2198,7 @@
       ],
       "scopeDigest": "59669cea80b336bbb8aab827ea76d3db8c70b9f9ec2100337b7bee84c0ec76c3",
       "fastTests": {
-        "testCount": 5807,
+        "testCount": 5810,
         "testFileCount": 403,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
@@ -3578,8 +3578,8 @@
           },
           {
             "file": "packages/reforge/src/main.hostile-contact.test.ts",
-            "testCount": 9,
-            "identityDigest": "c11b3031311cfa3432ab2875da707c722447a1546673f44b4fae05c5e7075c97"
+            "testCount": 10,
+            "identityDigest": "558690ca5dc00c5360a86a551c650483e9310d74c685240af535ed77d9e7bdd6"
           },
           {
             "file": "packages/reforge/src/main.item-acquisition.test.ts",
@@ -3618,8 +3618,8 @@
           },
           {
             "file": "packages/reforge/src/main.observation.test.ts",
-            "testCount": 24,
-            "identityDigest": "4ba8cedd392a9f164ca432c6ffbe09be216d49379f2e0c053039d2b66834d890"
+            "testCount": 25,
+            "identityDigest": "bb9624b75c5a0aad485cc6145c32b75b934391f53995a69d28f7de2f41022ad6"
           },
           {
             "file": "packages/reforge/src/main.pal-palace-exit.test.ts",
@@ -4408,8 +4408,8 @@
           },
           {
             "file": "packages/reforge/src/script-compiler-core.test.ts",
-            "testCount": 5,
-            "identityDigest": "8be53f1edabac4d2051cb0c7affe063bda0edbcc80ab27b4a9e51974a63e8e0e"
+            "testCount": 6,
+            "identityDigest": "2b25c1af56edff9b1f38b86e5b949c136c65d4c693682acf5276f48052b9dd06"
           },
           {
             "file": "packages/reforge/src/script-conditions.test.ts",
@@ -4622,26 +4622,26 @@
             "identityDigest": "1670db291fa8fca7d8ec0f0034d0c5fc2f4e092ffec7a8b927501abe90cd1194"
           }
         ],
-        "identityDigest": "cd4e6a2bb20bb9a0a95564e3426a1e1edba0d6ea823e78e32c339057f0c28faf",
+        "identityDigest": "93fa40dee30f4af3894d6d0b71f5f3baacb2cbc06661fcbe4473e9b7d76fb437",
         "duplicateIdentityCount": 0,
-        "executionDigest": "fdb40fcec81be2d5501ebd9fe40de3e5ba4f65fb22b4b9fff232e58e42b6b809"
+        "executionDigest": "1b3ad9e94a6dd5cf4dfea509e0af470e6513a903ea2a1383689c916c378e91dc"
       },
       "metrics": {
         "statements": {
-          "covered": 20079,
-          "total": 21742
+          "covered": 20116,
+          "total": 21778
         },
         "branches": {
-          "covered": 14107,
-          "total": 16287
+          "covered": 14130,
+          "total": 16311
         },
         "functions": {
-          "covered": 3238,
-          "total": 3473
+          "covered": 3246,
+          "total": 3480
         },
         "lines": {
-          "covered": 17919,
-          "total": 18927
+          "covered": 17951,
+          "total": 18958
         }
       }
     },
@@ -7353,7 +7353,7 @@
       ],
       "scopeDigest": "cc22b2f43cb5fda299cb2a9202b1c0c4ea893c29a18f40a5f0d1e88a467aa07c",
       "fastTests": {
-        "testCount": 4374,
+        "testCount": 4377,
         "testFileCount": 551,
         "files": [
           "packages/editor/scripts/audit-legacy-controls.test.mjs",
@@ -8566,8 +8566,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.scene-transition.test.ts",
-            "testCount": 29,
-            "identityDigest": "daefd3f201b9d95f05a618f3ab175d66da38dd0ee8a87a2b66d034e99f2b98d1"
+            "testCount": 30,
+            "identityDigest": "01978768d6926db4a9eb035a9685f366cee7839fd38e1a5b37b6141c11fe6a0d"
           },
           {
             "file": "packages/editor/src/core/playback.screen-hold.test.ts",
@@ -9331,8 +9331,8 @@
           },
           {
             "file": "packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx",
-            "testCount": 6,
-            "identityDigest": "64199118f80d3f9aff754374fd5447e84dd275d9e2be38969675e20693dc19a4"
+            "testCount": 8,
+            "identityDigest": "2bd9485a8ad32f92d6278de7a60dc6646d442419ca7033c394350096f5a21095"
           },
           {
             "file": "packages/editor/src/ui/CommandForm.world-state.test.tsx",
@@ -10665,46 +10665,46 @@
             "identityDigest": "d7e14072a4a1adb0702cce6c11492a72550c46895864dc24c59aea4322cd4532"
           }
         ],
-        "identityDigest": "5f7a9c76ef007480f6965fed596dd180d1752c86db5c94ca95332687ce421490",
+        "identityDigest": "31d449ff783ff5e4fc51c432255f4fff8278d079a12204d4acbf8f69b331ddc3",
         "duplicateIdentityCount": 0,
-        "executionDigest": "11be8ba278fa4d2dcc6266700f1ce9e00bd94bb624ebe978c7a82e7739934bc7"
+        "executionDigest": "3c8807fff1d673bef0be761f212fe2b1db1aa7c5e436514631e912bb145a1be5"
       },
       "metrics": {
         "statements": {
-          "covered": 31364,
-          "total": 34205
+          "covered": 31389,
+          "total": 34231
         },
         "branches": {
-          "covered": 25023,
-          "total": 29407
+          "covered": 25044,
+          "total": 29430
         },
         "functions": {
-          "covered": 8014,
-          "total": 8730
+          "covered": 8017,
+          "total": 8733
         },
         "lines": {
-          "covered": 28057,
-          "total": 29830
+          "covered": 28078,
+          "total": 29851
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 78134,
-      "total": 84887
+      "covered": 78202,
+      "total": 84953
     },
     "branches": {
-      "covered": 57701,
-      "total": 67125
+      "covered": 57762,
+      "total": 67187
     },
     "functions": {
-      "covered": 14704,
-      "total": 15988
+      "covered": 14715,
+      "total": 15998
     },
     "lines": {
-      "covered": 69705,
-      "total": 74129
+      "covered": 69764,
+      "total": 74187
     }
   }
 }

@@ -50,6 +50,18 @@ describe('projected timing and presentation fields', () => {
   it('rejects a same-frame pan that cannot advance on that frame', () => {
     const pan = { kind: 'cameraPan', dx: 4, dy: 2, frames: 1, startImmediately: true }
     expectAcceptsUnchanged(checkProjected, [pan])
+    const carry = { kind: 'cameraPan', dx: 0, dy: -4, frames: 16, carryParty: true }
+    expectAcceptsUnchanged(checkProjected, [carry])
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...carry, carryParty: false }],
+      'script[0].carryParty: 期望 true',
+    )
+    expectRejectUnchanged(
+      checkProjected,
+      [{ ...carry, frames: 0 }],
+      'script[0].frames: 携带队伍至少需要一步',
+    )
     expectRejectUnchanged(
       checkProjected,
       [{ ...pan, startImmediately: false }],

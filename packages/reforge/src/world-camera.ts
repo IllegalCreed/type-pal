@@ -1,4 +1,9 @@
-import { type GridPos, gridToPixel, type ProjectMap } from '@type-pal/content'
+import {
+  type GridPos,
+  gridToPixel,
+  type ProjectMap,
+  pixelDeltaToGridDelta,
+} from '@type-pal/content'
 import { FRAME_MS_EXPLORE } from '@type-pal/shared'
 import type { SceneViewBounds } from './active-scene.js'
 import { asyncIntentAbortError } from './async-intent.js'
@@ -32,8 +37,38 @@ export function inFormationRange(pos: GridPos, map: Pick<ProjectMap, 'width' | '
   return (map.width * 32 < VIEW_W || x >= PARTY_OX) && (map.height * 16 < VIEW_H || y >= PARTY_OY)
 }
 
+/**
+ * Only the party's draw positions travel with a carrying pan. Keep the
+ * trigger, pursuit and formation coordinates untouched until the landing.
+ * The final offset survives the hold after the last frame and bends add up.
+ */
+export class PartyPan {
+  private x = 0
+  private y = 0
+
+  get active(): boolean {
+    return this.x !== 0 || this.y !== 0
+  }
+
+  step(dx: number, dy: number): void {
+    this.x += dx
+    this.y += dy
+  }
+
+  project(pos: GridPos): GridPos {
+    if (!this.active) return pos
+    const { dcol, drow } = pixelDeltaToGridDelta(this.x, this.y)
+    return { col: pos.col + dcol, row: pos.row + drow, height: pos.height }
+  }
+
+  reset(): void {
+    this.x = this.y = 0
+  }
+}
+
 /** Owns camera motion only. Read live player/bounds at each update, never capture a scene. */
 export class WorldCamera {
+  readonly partyPan = new PartyPan()
   readonly position = { x: 0, y: 0 }
   private readonly displacement = { x: 0, y: 0 }
   private panFx: Pan | null = null
@@ -110,6 +145,7 @@ export class WorldCamera {
   }
 
   snap(to?: GridPos): void {
+    this.partyPan.reset()
     if (to) {
       const tp = gridToPixel(to),
         pp = gridToPixel(this.playerPosition())
@@ -145,6 +181,7 @@ export class WorldCamera {
 
   /** Settlement and offset reset only; the host retains the original next-update timing. */
   reset(): void {
+    this.partyPan.reset()
     this.panFx?.resolve()
     this.panFx = null
     this.displacement.x = 0

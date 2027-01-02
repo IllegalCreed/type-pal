@@ -448,6 +448,30 @@ function verifyUnusedMenu(
   }
 }
 
+// A trigger can opt into rendering the party on an existing camera path.
+// This never advances a cursor or writes a position. Rebuild the complete
+// prior scene, including every step, wait, endpoint and automatic script.
+// Only direct trigger leaves qualify, never a timeline or a nested script.
+function addedPartyProjection(prior: unknown, scene: RuntimeSceneDef) {
+  const pans = new Set<object>()
+  for (const entity of scene.entities) {
+    for (const variant of Object.values(entity.behaviors?.trigger ?? {})) {
+      for (const stage of variant.flow.stages) {
+        for (const command of stage.body) {
+          if (command.kind === 'cameraPan' && command.carryParty === true) pans.add(command)
+        }
+      }
+    }
+  }
+  if (!pans.size) return false
+  return (
+    JSON.stringify(prior) ===
+    JSON.stringify(scene, function (key, value: unknown) {
+      return key === 'carryParty' && pans.has(this) ? undefined : value
+    })
+  )
+}
+
 /** Reconstruct the exact earlier program from unused scene definitions
  * and, when supplied, an unused library or menu edit with identical keys.
  * A missing definition, reordered catalogue or unrelated change fails closed. */
@@ -495,7 +519,12 @@ export async function verifyCheckpointSource(
   excludeExternal(project.items)
   const ids = new Set(changed.keys())
   for (const scene of scenes) {
-    if (captions.has(scene.id) && sameSceneExceptCaptions(changed.get(scene.id), scene))
+    if (!ids.has(scene.id)) continue
+    const prior = changed.get(scene.id)
+    if (
+      (captions.has(scene.id) && sameSceneExceptCaptions(prior, scene)) ||
+      addedPartyProjection(prior, scene)
+    )
       ids.delete(scene.id)
   }
   assertDetached(payload, ids)

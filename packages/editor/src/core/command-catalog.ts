@@ -707,6 +707,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
       ['dx/dy', '每帧位移'],
       ['frames', '帧数'],
       ['startImmediately', '与同拍的场景动作一起开始'],
+      ['carryParty', '队伍画面随镜头平移，落点由脚本指定'],
     ],
     desc: '按给定位移平移镜头，完成后保留相对偏移。',
     origin: '0x7F',

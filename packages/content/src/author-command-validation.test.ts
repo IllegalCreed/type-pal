@@ -65,6 +65,17 @@ test('world-aligned waits require a positive foreground step and leave plain wai
     expectAcceptsUnchanged(check, [{ kind: 'wait', ms: 0 }])
 })
 
+test('only a foreground flow can project the party during a pan', () => {
+  const pan = { kind: 'cameraPan', dx: 0, dy: -4, frames: 16 }
+  const lift = { ...pan, carryParty: true }
+  const auto = (value: unknown) =>
+    checkAuthorCommands(value, 'commands', { rootScope: 'flow', flowOwner: 'auto' })
+  expectAcceptsUnchanged(checkForeground, [lift])
+  expectAcceptsUnchanged(auto, [pan])
+  for (const check of [auto, (value: unknown) => checkAuthorCommands(value, 'commands')])
+    expectRejectUnchanged(check, [lift], 'commands[0]: 仅前景流程移镜可携带队伍')
+})
+
 describe('foreground scene timelines', () => {
   test('admits overlapping actor and camera cues during a single fade without changing author data', () => {
     expectAcceptsUnchanged(checkForeground, timeline([curtain(0), pan(), actorTrack()]))

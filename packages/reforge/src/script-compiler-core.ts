@@ -144,6 +144,10 @@ function compileCommand(command: BaseAuthorCommand, timing: ScriptTiming): Execu
   const body = (commands: readonly BaseAuthorCommand[]) =>
     compileBaseCommandsUncheckedAfterValidation(commands, timing)
   switch (command.kind) {
+    case 'cameraPan':
+      if (command.carryParty && timing !== 'interactive')
+        throw new Error('cameraPan.carryParty 仅允许 interactive 编译时序')
+      return { kind: 'leaf', command: structuredClone(command) }
     case 'wait':
       if (command.alignWorldCadence && timing !== 'interactive')
         throw new Error('wait.alignWorldCadence 仅允许 interactive 编译时序')

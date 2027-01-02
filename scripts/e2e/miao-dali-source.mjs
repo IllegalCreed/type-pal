@@ -159,6 +159,7 @@ function record(src, entry, program) {
       dy: (dy << 16) >> 16,
       frames,
       startImmediately: true,
+      carryParty: true,
     })
     // Game holds the last pan image within 0x7f. The authored camera
     // starts on the landing and needs one final beat before the snap.

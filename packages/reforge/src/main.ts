@@ -2439,13 +2439,13 @@ async function bootWorld(
         if (source && fadingSourceFrame === source) fadingSourceFrame = undefined
       }
     },
-    cameraPan: async (dx, dy, steps, signal, startImmediately) => {
-      // A relative pan owns a field gesture at each offset, including
-      // its immediate first offset after a walk. A timeline drives its
-      // own cues through the separate camera step below.
-      const onStep =
-        signal === scriptAbort?.signal ? () => advanceStationaryHostileFrames('pan') : undefined
-      await cameraSession.pan(dx, dy, steps, signal, startImmediately, onStep)
+    cameraPan: async ({ dx, dy, frames: steps, startImmediately, carryParty }, signal) => {
+      // Commit the visual displacement on the camera's actual step, including
+      // the immediate boarding frame. Hostiles still observe the logical foot.
+      await cameraSession.pan(dx, dy, steps, signal, startImmediately, () => {
+        if (carryParty) cameraSession.partyPan.step(dx, dy)
+        if (signal === scriptAbort?.signal) advanceStationaryHostileFrames('pan')
+      })
       if (steps > 0) await frames.waitForWorldPaint(signal)
     },
     cameraSnap: (to) => cameraSession.snap(to),
@@ -2666,6 +2666,7 @@ async function bootWorld(
       }
     },
     teleportParty: (pos, fc) => {
+      cameraSession.partyPan.reset()
       takeByScript('party')
       player.pos = { ...pos }
       if (fc) facing = fc
@@ -3472,11 +3473,7 @@ async function bootWorld(
       }
       updateCamera()
     },
-    cameraPan: (dx, dy, frames, signal, startImmediately) =>
-      presentation.run(
-        [{ kind: 'cameraPan', dx, dy, frames, ...(startImmediately && { startImmediately }) }],
-        signal ?? new AbortController().signal,
-      ),
+    cameraPan: (pan, signal) => presentation.run([pan], signal ?? new AbortController().signal),
     cameraSnap: (to) => {
       void presentation.run(
         [{ kind: 'cameraSnap', ...(to ? { to } : {}) }],
@@ -6268,6 +6265,7 @@ async function bootWorld(
         active.running = false
         if (ownsRunnerSlot) {
           if (runner === active) {
+            cameraSession.partyPan.reset()
             dialogBox.close()
             runner = null
           }
@@ -6486,6 +6484,7 @@ async function bootWorld(
           active.running = false
           if (nativeTouchBody?.signal === controller.signal) nativeTouchBody = undefined
           if (runner !== active) return
+          cameraSession.partyPan.reset()
           dialogBox.close()
           runner = null
           runnerTriggerOwnerId = null
@@ -6532,6 +6531,7 @@ async function bootWorld(
     victoryFrame = undefined
     loadReveal = undefined
     scriptAbort?.abort()
+    cameraSession.partyPan.reset()
     itemUseSession.cancel()
     runner = null
     authoredPartyFacing = null
@@ -7339,6 +7339,7 @@ async function bootWorld(
         awareness?.rangeMultiplier === 0 && awareness.remainingMs > 0
           ? -Math.ceil(awareness.remainingMs / STEP_MS)
           : undefined
+      const { partyPan } = cameraSession
       const sprites = worldPresentation.sprites({
         entities: activeScene.scene.entities,
         visible: (entity) => entityLifecycleGates(entity).visible,
@@ -7363,17 +7364,19 @@ async function bootWorld(
         party: world.party,
         partyVisual,
         player: {
-          pos: player.pos,
+          pos: partyPan.project(player.pos),
           facing: renderedFacing,
           walking: walking || landedStep !== undefined,
           stepFrame: landedStep?.stepFrame ?? stepFrame,
           layer: partyLayer,
         },
-        followers: followerPos,
+        followers: partyPan.active
+          ? followerPos.map((f) => f && { ...f, pos: partyPan.project(f.pos) })
+          : followerPos,
         extraFollowerSpriteIds: runtimeScript.followers ?? [],
         extraFollowerPosition: (slot) => {
           const entry = guestTrailEntry(trail, slot)
-          return entry && { pos: entry.pos, facing: entry.dir }
+          return entry && { pos: partyPan.project(entry.pos), facing: entry.dir }
         },
         spriteById: (id) => project.spritesById[id],
         now: () => performance.now(),

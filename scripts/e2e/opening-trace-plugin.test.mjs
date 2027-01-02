@@ -242,6 +242,7 @@ test('real render early returns and failed draws never claim a freshly rendered 
     walking: false,
     stepFrame: 0,
     followerPos: [],
+    cameraSession: { partyPan: { active: false, project: (position) => position } },
     camera: {},
     frames: { now: 1000 },
     WORLD_SCALE: 4,

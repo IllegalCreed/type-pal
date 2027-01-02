@@ -106,6 +106,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 34,
@@ -194,6 +195,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 8,
                       "frames": 34,
@@ -282,6 +284,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 18,
@@ -370,6 +373,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 10,
                       "frames": 16,
@@ -458,6 +462,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 6,
                       "frames": 16,
@@ -546,6 +551,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -6,
                       "frames": 16,
@@ -634,6 +640,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 8,
@@ -794,6 +801,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -7,
                       "frames": 16,
@@ -882,6 +890,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 14,
                       "frames": 8,
@@ -1033,6 +1042,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 8,
@@ -1121,6 +1131,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 7,
                       "frames": 32,
@@ -1209,6 +1220,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -7,
                       "frames": 32,
@@ -1297,6 +1309,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": 2,
                       "frames": 16,
@@ -1304,12 +1317,14 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 8,
                       "kind": "cameraPan"
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": 2,
                       "frames": 16,
@@ -1406,6 +1421,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": -2,
                       "frames": 16,
@@ -1413,12 +1429,14 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -9,
                       "frames": 16,
                       "kind": "cameraPan"
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": -2,
                       "frames": 16,
@@ -1515,6 +1533,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 42,
@@ -1603,6 +1622,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 23,
@@ -1691,6 +1711,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 18,
@@ -1779,6 +1800,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 9,
                       "frames": 16,
@@ -1867,6 +1889,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 8,
@@ -1874,6 +1897,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": -2,
                       "frames": 8,
@@ -1970,6 +1994,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 10,
                       "frames": 8,
@@ -1977,6 +2002,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": 2,
                       "frames": 8,
@@ -2064,6 +2090,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 9,
                       "frames": 32,
@@ -2152,6 +2179,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -9,
                       "frames": 32,
@@ -2240,6 +2268,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 11,
                       "frames": 16,
@@ -2328,6 +2357,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 22,
@@ -2416,6 +2446,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 32,
                       "frames": 2,
@@ -2504,6 +2535,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -5,
                       "frames": 16,
@@ -2592,6 +2624,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 16,
@@ -2680,6 +2713,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 8,
@@ -2768,6 +2802,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 16,
@@ -2856,6 +2891,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 4,
@@ -2944,6 +2980,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 2,
@@ -3032,6 +3069,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 8,
@@ -3120,6 +3158,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 8,
@@ -3285,6 +3324,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 12,
@@ -3441,6 +3481,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 10,
                       "frames": 16,
@@ -3529,6 +3570,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 20,
@@ -3617,6 +3659,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -6,
                       "frames": 16,
@@ -3624,6 +3667,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
@@ -3711,6 +3755,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 12,
                       "frames": 8,
@@ -3718,6 +3763,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": 2,
                       "frames": 8,
@@ -3805,6 +3851,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -7,
                       "frames": 16,
@@ -3893,6 +3940,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 7,
@@ -3981,6 +4029,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -7,
                       "frames": 16,
@@ -3988,6 +4037,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
@@ -4075,6 +4125,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": 2,
                       "frames": 8,
@@ -4082,6 +4133,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 6,
@@ -4169,6 +4221,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -6,
                       "frames": 32,
@@ -4257,6 +4310,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 12,
                       "frames": 16,
@@ -4345,6 +4399,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 12,
@@ -4352,6 +4407,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": -2,
                       "frames": 8,
@@ -4631,6 +4687,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": -2,
                       "frames": 28,
@@ -4638,6 +4695,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 16,
@@ -4725,6 +4783,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 8,
@@ -4732,6 +4791,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": 2,
                       "frames": 24,
@@ -4819,6 +4879,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 9,
                       "frames": 16,
@@ -4907,6 +4968,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -9,
                       "frames": 16,
@@ -4995,6 +5057,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 11,
                       "frames": 16,
@@ -5002,6 +5065,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": 2,
                       "frames": 8,
@@ -5089,6 +5153,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": -2,
                       "frames": 8,
@@ -5096,6 +5161,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -11,
                       "frames": 16,
@@ -5183,6 +5249,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 4,
                       "dy": -2,
                       "frames": 8,
@@ -5190,6 +5257,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -16,
                       "frames": 23,
@@ -5277,6 +5345,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 23,
@@ -5284,6 +5353,7 @@
                       "startImmediately": true
                     },
                     {
+                      "carryParty": true,
                       "dx": -4,
                       "dy": 2,
                       "frames": 8,
@@ -5371,6 +5441,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -11,
                       "frames": 16,
@@ -5459,6 +5530,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 16,
                       "frames": 11,

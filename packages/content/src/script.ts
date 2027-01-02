@@ -71,6 +71,16 @@ export type LoadSceneCommand = {
 /** Palette-independent fades can target an exact 8-bit RGB color. */
 export type FadeColor = 'black' | 'red' | readonly [number, number, number]
 
+export interface CameraPan {
+  kind: 'cameraPan'
+  dx: number
+  dy: number
+  frames: number
+  startImmediately?: true
+  /** 队伍的画面随平移同行，直到定位或回正。逻辑脚点仍由走位指令提交。 */
+  carryParty?: true
+}
+
 export type Command =
   // 演出 / 对话
   | { kind: 'dialog'; cue: DialogueCue }
@@ -200,7 +210,7 @@ export type Command =
   | { kind: 'openShop'; shop: number; mode: 'buy' | 'sell' }
   | { kind: 'confirm'; onYes: Command[]; onNo: Command[] }
   // 平移与重置跟随分离，角色移动期间保留相机偏移。
-  | { kind: 'cameraPan'; dx: number; dy: number; frames: number; startImmediately?: true }
+  | CameraPan
   | { kind: 'cameraSnap'; to?: GridPos } // 绝对跳到格(to)/回正跟随(缺省)
   // 内存投影保留内联阶段和分片引用，作者工程用具名的行为、页与场景钩子。
   | ({ kind: 'setEntityAuto'; entity: string } & ScriptBinding)

@@ -52,6 +52,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -4,
                       "frames": 16,
@@ -140,6 +141,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 4,
                       "frames": 16,
@@ -228,6 +230,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": 8,
                       "frames": 48,
@@ -316,6 +319,7 @@
                       }
                     },
                     {
+                      "carryParty": true,
                       "dx": 0,
                       "dy": -8,
                       "frames": 48,

@@ -1,6 +1,7 @@
 import type {
   ApplyActorCondition,
   AssetId,
+  CameraPan,
   ClearActorCondition,
   DialogueCue,
   Facing,
@@ -126,13 +127,7 @@ export interface ScriptHost {
     walkStart?: 'corner' | 'regroup',
   ): Promise<void>
   nudgeParty(dx: number, dy: number, layer: number, facing?: Facing): void
-  cameraPan(
-    dx: number,
-    dy: number,
-    frames: number,
-    signal?: AbortSignal,
-    startImmediately?: true,
-  ): Promise<void>
+  cameraPan(pan: CameraPan, signal?: AbortSignal): Promise<void>
   cameraSnap(to?: GridPos): void
   startBattle(
     enemyTeamId: string,

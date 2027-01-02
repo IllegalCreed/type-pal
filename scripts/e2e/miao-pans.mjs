@@ -85,13 +85,52 @@ export function treeRoute(commands, ip, foot, release, beats = []) {
   }
   assert.fail(`missing tree route exit L${ip}`)
 }
-// A pan can leave the party entirely outside the viewport. Reconstruct
-// its feet only when the actual submitted rectangle proves that clipping.
+// The original hides the stationary actor behind the tree. In Reforge
+// the translucent cover exposes the whole ride. Join the last logical
+// commit to EACH native draw, including repeated pictures at one offset.
+// Use the logical foot for the source route. The camera check in marchField
+// admits only the exact off-centre keys of that route. The multi-actor
+// comparison supplies its routes here because it also has other camera cues.
+export function treeProjection(trace, game, pans) {
+  const stops = pans && new Set(pans.flatMap(({ route }) => route.map((key) => key.join())))
+  const commits = trace.events.filter((e) => e.kind === 'actor' && e.id === 'party')
+  let index = 0
+  return (row, pass) => {
+    const camera = row.world.camera
+    const state = pass.actors.get('party')
+    const drawn = pixel(state.position, game)
+    while (commits[index + 1]?.order < pass.order) index++
+    const event = commits[index]
+    assert(event && event.order < pass.order, `missing logical party before ${row.id}`)
+    const foot = pixel(event.state.position, game)
+    const key = [...camera, ...foot, state.facing]
+    if (same(camera, follow(foot))) {
+      assert.deepEqual(drawn, foot, `uncommanded party offset at ${row.id}`)
+      return
+    }
+    if (stops) assert(stops.has(key.join()), `uncommanded party pan at ${row.id}`)
+    assert.equal(event.sceneVisit, pass.sceneVisit)
+    assert.equal(event.scene, pass.scene)
+    assert.equal(event.state.walking, false, `tree rider walking at ${row.id}`)
+    assert.equal(state.frame, 3 * directions.indexOf(state.facing), `tree rider gait at ${row.id}`)
+    const expected = game ? foot : [camera[0] + 160, camera[1] + 112]
+    if (!game) assert(leader(row), `missing rider at ${row.id}`)
+    assert.deepEqual(drawn, expected, `tree rider draw at ${row.id}`)
+    const actor = leader(row) ?? clippedActor(row, pass, 'party', game)
+    assert.deepEqual(actor.position, expected, `tree rider sprite at ${row.id}`)
+    return { key, dx: drawn[0] - foot[0], dy: drawn[1] - foot[1] }
+  }
+}
+
+// In Game a pan can leave the party entirely outside the viewport.
+// Reconstruct feet only when the submitted rectangle proves clipping.
 export function panSamples(trace, frames, game) {
   const draw = renderPasses(trace)
+  const projection = treeProjection(trace, game)
   const poses = new Map()
   for (const row of frames) {
     const pass = draw(row)
+    const ride = projection(row, pass)
     const state = pass.actors.get('party')
     const hero = leader(row)
     const { position } = hero ?? clippedActor(row, pass, 'party', game)
@@ -100,7 +139,7 @@ export function panSamples(trace, frames, game) {
     assert.equal(Math.floor(frame / 3), directions.indexOf(facing))
     if (hero) assert.deepEqual([hero.frame, hero.facing, hero.asset], [frame, facing, 2])
     else assert.equal(game ? state.assetId : state.resourceAssetId, game ? 2 : 'sprite.pal.002')
-    poses.set(row, [...row.world.camera, ...position, facing])
+    poses.set(row, ride?.key ?? [...row.world.camera, ...position, facing])
   }
   return (row) => poses.get(row)
 }

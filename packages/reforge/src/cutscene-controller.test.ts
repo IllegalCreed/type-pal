@@ -67,7 +67,10 @@ test('a held dialogue blocks later effects and the same runner signal reaches ev
     await running
     expect(order).toEqual(['dialog settled', 'fade', 'pan', 'wait'])
     expect(ports.fade).toHaveBeenCalledExactlyOnceWith('out', 100, undefined, signal)
-    expect(ports.cameraPan).toHaveBeenCalledExactlyOnceWith(1, 0, 2, signal)
+    expect(ports.cameraPan).toHaveBeenCalledExactlyOnceWith(
+      { kind: 'cameraPan', dx: 1, dy: 0, frames: 2 },
+      signal,
+    )
     expect(ports.wait).toHaveBeenCalledExactlyOnceWith(10, signal)
     expect(presentation.busy()).toBe(false)
   } finally {

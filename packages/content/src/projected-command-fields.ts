@@ -24,13 +24,16 @@ export function checkPartySettlement(value: unknown, path: string): void {
 }
 
 export function checkCameraPanStart(
-  value: { startImmediately?: unknown; frames?: unknown },
+  value: { startImmediately?: unknown; carryParty?: unknown; frames?: unknown },
   path: string,
 ): void {
-  if (value.startImmediately === undefined) return
-  if (value.startImmediately !== true) throw new Error(`${path}.startImmediately: 期望 true`)
+  if (value.carryParty !== undefined && value.carryParty !== true)
+    throw new Error(`${path}.carryParty: 期望 true`)
+  if (value.startImmediately !== undefined && value.startImmediately !== true)
+    throw new Error(`${path}.startImmediately: 期望 true`)
+  if (!value.carryParty && !value.startImmediately) return
   if (typeof value.frames !== 'number' || !Number.isSafeInteger(value.frames) || value.frames < 1)
-    throw new Error(`${path}.frames: 同帧起步至少需要一步`)
+    throw new Error(`${path}.frames: ${value.carryParty ? '携带队伍' : '同帧起步'}至少需要一步`)
 }
 
 function checkFadeColor(color: unknown, path: string): void {
@@ -170,7 +173,11 @@ export function checkProjectedLeaf(
       return
     case 'cameraPan':
       checkCameraPanStart(
-        { startImmediately: command.startImmediately, frames: command.frames },
+        {
+          startImmediately: command.startImmediately,
+          carryParty: command.carryParty,
+          frames: command.frames,
+        },
         path,
       )
       return

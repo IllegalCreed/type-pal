@@ -1,4 +1,4 @@
-import type { AssetId, DialogueCue, GridPos } from '@type-pal/content'
+import type { AssetId, CameraPan, DialogueCue, GridPos } from '@type-pal/content'
 import type { Cutscene, FadeColor, PresentationIntent } from './presentation-intent.js'
 
 export interface CutsceneExecutor {
@@ -10,13 +10,7 @@ export interface CutsceneExecutor {
     color: FadeColor | undefined,
     signal: AbortSignal,
   ): Promise<void>
-  cameraPan(
-    dx: number,
-    dy: number,
-    frames: number,
-    signal: AbortSignal,
-    startImmediately?: true,
-  ): Promise<void>
+  cameraPan(pan: CameraPan, signal: AbortSignal): Promise<void>
   cameraSnap(to: GridPos | undefined): void
   frameAnimation(
     opts: {
@@ -95,9 +89,7 @@ export class CutsceneController {
       case 'fade':
         return this.exec.fade(intent.dir, intent.ms ?? 300, intent.color, signal)
       case 'cameraPan':
-        return intent.startImmediately
-          ? this.exec.cameraPan(intent.dx, intent.dy, intent.frames, signal, true)
-          : this.exec.cameraPan(intent.dx, intent.dy, intent.frames, signal)
+        return this.exec.cameraPan(intent, signal)
       case 'cameraSnap':
         this.exec.cameraSnap(intent.to)
         return Promise.resolve()

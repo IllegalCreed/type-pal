@@ -35,6 +35,7 @@ import { resolveSceneSpawn } from '../scene-transition.js'
 import { ScreenShakePresentation } from '../screen-shake-presentation.js'
 import { ScriptWakeGate } from '../script-wake-gate.js'
 import { scriptWorkIO } from '../script-work-queue.js'
+import { PartyPan } from '../world-camera.js'
 import { installWorldSnapshot } from '../world-snapshot.js'
 import { instantiateMainBindings } from './main-binding-fixture.js'
 import { digest, hero, hostOptions } from './script-world-fixture.js'
@@ -136,6 +137,7 @@ export function restoreFixture(
   const events: string[] = []
   const toasts: string[] = []
   const oldAbort = new AbortController()
+  const partyPan = new PartyPan()
   const spritesById: Record<string, content.SpriteDef> = {
     'sprite.hero': {
       id: 'sprite.hero',
@@ -260,6 +262,7 @@ export function restoreFixture(
       discardRestoredMove: empty,
       restoreEntity: empty,
     },
+    cameraSession: { partyPan },
     updateCamera: () => events.push('camera'),
     resetFrameAnimationPresentation: empty,
     ambienceShown: null,
@@ -294,6 +297,7 @@ export function restoreFixture(
     env,
     api,
     oldAbort,
+    partyPan,
     events,
     toasts,
     spritesById,

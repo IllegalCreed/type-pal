@@ -21,7 +21,12 @@ import { entityStateDisplayLabel } from './EntityStateSelect.js'
 import { rewardSummary } from './ItemAcquisitionEditor.js'
 
 export type EditorCommandScope =
-  | { kind: 'flow'; currentStep: string; steps: readonly { id: string; label?: string }[] }
+  | {
+      kind: 'flow'
+      automatic?: boolean
+      currentStep: string
+      steps: readonly { id: string; label?: string }[]
+    }
   | { kind: 'script' | 'prepare' }
 
 /** Rendering a row never needs editor navigation, media readers or write access. */
@@ -742,7 +747,7 @@ function commandHeading(
       return {
         icon: '🎥',
         label: '镜头平移',
-        detail: `(${command.dx},${command.dy})×${command.frames}${command.startImmediately ? ' 同帧起步' : ''}`,
+        detail: `(${command.dx},${command.dy})×${command.frames}${command.startImmediately ? ' 同帧起步' : ''}${command.carryParty ? ' 携带队伍' : ''}`,
       }
     case 'cameraSnap':
       return {

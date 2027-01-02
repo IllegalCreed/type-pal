@@ -52,7 +52,7 @@ import { defaultActionTargetForEntity } from '../core/sprite-actions.js'
 import { BattleFieldPicker } from './BattleFieldPicker.js'
 import { CommandForm } from './CommandForm.js'
 import { createAuthorCommandFormBridge } from './command-form-contract.js'
-import { TeleportArrivalFields } from './command-form-control.js'
+import { PartyPanField, TeleportArrivalFields } from './command-form-control.js'
 import { WorldVariablePicker } from './command-form-controls.js'
 import {
   DsButton,
@@ -1664,7 +1664,7 @@ function CanonicalCommandForm(props: {
 
   const commandFormBridge = context ? createAuthorCommandFormBridge(command) : undefined
   if (commandFormBridge && context?.shellScenes.length) {
-    return (
+    const form = (
       <CommandForm
         reorderScopeKey={props.reorderScopeKey}
         cmd={commandFormBridge.command}
@@ -1685,6 +1685,17 @@ function CanonicalCommandForm(props: {
         onOpenBattleSprite={context.onOpenBattleSprite}
         onChange={(next) => props.onChange(commandFormBridge.commit(next))}
       />
+    )
+    const scope = context.commandScope
+    if (command.kind !== 'cameraPan' || scope?.kind !== 'flow' || scope.automatic) return form
+    return (
+      <>
+        {form}
+        <PartyPanField
+          carryParty={command.carryParty}
+          onChange={(carryParty) => props.onChange({ ...command, carryParty })}
+        />
+      </>
     )
   }
 
@@ -3883,6 +3894,7 @@ export function removeTriggerStage(
 }
 
 export interface CanonicalScriptFlowEditorProps {
+  automatic?: boolean
   flow: AuthorScriptFlow
   previewCursor?: FlowCursor
   renderStepPreview?: (stageId: string, close: () => void) => ReactNode
@@ -4080,7 +4092,12 @@ function CanonicalStagesFlowEditor(
             props.context
               ? {
                   ...props.context,
-                  commandScope: { kind: 'flow', currentStep: stage.id, steps: flow.stages },
+                  commandScope: {
+                    kind: 'flow',
+                    automatic: props.automatic,
+                    currentStep: stage.id,
+                    steps: flow.stages,
+                  },
                   enclosingLoops: [],
                 }
               : undefined
